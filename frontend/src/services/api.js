@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api/v1'
+// En dev, on passe par le proxy Vite (voir vite.config.js) : pas d'hôte codé en dur.
+// Pour un build mobile (Capacitor), définir VITE_API_URL avec l'URL absolue de l'API.
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

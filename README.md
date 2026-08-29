@@ -30,14 +30,14 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 ```bash
 docker-compose up -d
 ```
-*(PostgreSQL tourne sur le port local `5443` avec utilisateur `postgres` / mot de passe `postgres`)*
+*(PostgreSQL tourne sur le port local `5439` avec utilisateur `postgres` / mot de passe `postgres`)*
 
 ### 2. Démarrer le Backend Rails API
 ```bash
 cd backend
 bin/rails db:migrate
 bin/rails db:seed
-bin/rails server -p 3000
+bin/rails server -p 3010
 ```
 
 ### 3. Lancer les Tests RSpec
