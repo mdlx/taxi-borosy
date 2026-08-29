@@ -16,6 +16,7 @@ import TrackParcelView from '../views/passenger/TrackParcelView.vue'
 import FleetView from '../views/owner/FleetView.vue'
 import OwnerTripsView from '../views/owner/OwnerTripsView.vue'
 import OwnerStatsView from '../views/owner/OwnerStatsView.vue'
+import OwnerManifestView from '../views/owner/OwnerManifestView.vue'
 
 // Manager
 import DashboardView from '../views/manager/DashboardView.vue'
@@ -40,6 +41,9 @@ const routes = [
   { path: '/owner/fleet', name: 'owner-fleet', component: FleetView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
   { path: '/owner/trips', name: 'owner-trips', component: OwnerTripsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
   { path: '/owner/stats', name: 'owner-stats', component: OwnerStatsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
+  // Le manifeste devient une page navigable, plutôt qu'un tableau de six
+  // colonnes enfermé dans une modale.
+  { path: '/owner/trips/:id', name: 'owner-manifest', component: OwnerManifestView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
 
   // Chef de gare
   { path: '/manager/dashboard', name: 'manager-dashboard', component: DashboardView, meta: { requiresAuth: true, role: 'manager' } },

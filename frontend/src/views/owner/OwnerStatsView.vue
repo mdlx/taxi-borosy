@@ -1,98 +1,101 @@
 <template>
   <ion-page>
+    <AppHeader titre="Recettes" :sous-titre="sousTitre" demo />
+
     <ion-content>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Rapports & Revenus Flotte</h1>
-          <p class="text-xs text-slate-500">Aperçu financier et performances de vos véhicules en exploitation</p>
+      <div v-if="!stats" class="p-6 text-center">
+        <ion-spinner name="crescent" class="text-vetiver-600" />
+      </div>
+
+      <template v-else>
+        <!-- Un chiffre seul ne répond pas à « est-ce que ça monte ? ».
+             La recette et sa part encaissée passent en tête. -->
+        <section class="border-b border-encre-200 bg-white px-3.5 py-3.5">
+          <span class="lab">Recette encaissée</span>
+          <div class="num text-[1.75rem] font-semibold leading-tight tracking-tight">
+            {{ formatPrix(stats.revenue_earned) }}
+          </div>
+          <p class="mt-0.5 text-xs text-encre-500">ariary, acomptes et soldes confondus</p>
+          <SplitBar
+            :paye="stats.revenue_earned || 0"
+            :total="(stats.revenue_earned || 0) + (stats.pending_revenue || 0)"
+            class="mt-3"
+            taille="epais"
+            libelle-paye="Rentré ·"
+            libelle-restant="Attendu à la gare ·"
+          />
+        </section>
+
+        <div class="grid grid-cols-3 border-b border-encre-200 bg-white">
+          <div class="border-r border-encre-200 px-3 py-3">
+            <span class="lab">Véhicules</span>
+            <b class="num block text-lg font-semibold">{{ stats.vehicles_count || 0 }}</b>
+          </div>
+          <div class="border-r border-encre-200 px-3 py-3">
+            <span class="lab">Départs</span>
+            <b class="num block text-lg font-semibold">{{ stats.trips_count || 0 }}</b>
+          </div>
+          <div class="px-3 py-3">
+            <span class="lab">Passagers</span>
+            <b class="num block text-lg font-semibold">
+              {{ stats.passengers_count || 0 }}
+              <span class="text-xs font-normal text-encre-500">/ {{ stats.boarded_count || 0 }}</span>
+            </b>
+          </div>
         </div>
 
-        <!-- Top KPI Cards -->
-        <div v-if="stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Revenus Encaissés</span>
-            <p class="text-2xl font-black text-emerald-600 mt-1">
-              {{ Math.round(stats.revenue_earned).toLocaleString('fr-FR') }} Ar
-            </p>
-            <span class="text-[10px] text-slate-400 mt-1 block">Acomptes 30% + Soldes réglés</span>
-          </div>
+        <div class="px-3.5 py-2"><span class="lab">Par véhicule</span></div>
 
-          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Soldes en attente (70%)</span>
-            <p class="text-2xl font-black text-amber-600 mt-1">
-              {{ Math.round(stats.pending_revenue).toLocaleString('fr-FR') }} Ar
-            </p>
-            <span class="text-[10px] text-slate-400 mt-1 block">À encaisser au quai d'embarquement</span>
-          </div>
-
-          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Passagers Transportés</span>
-            <p class="text-2xl font-black text-slate-900 mt-1">{{ stats.passengers_count }}</p>
-            <span class="text-[10px] text-slate-400 mt-1 block">{{ stats.boarded_count }} passagers embarqués</span>
-          </div>
-
-          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Véhicules Actifs</span>
-            <p class="text-2xl font-black text-slate-900 mt-1">{{ stats.vehicles_count }}</p>
-            <span class="text-[10px] text-slate-400 mt-1 block">{{ stats.trips_count }} départs programmés</span>
-          </div>
-        </div>
-
-        <!-- Breakdown by vehicle -->
-        <div v-if="stats && stats.vehicles_list" class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <h3 class="text-base font-black text-slate-900">Performance détaillée par véhicule</h3>
-
-          <div class="divide-y divide-slate-100">
-            <div
-              v-for="v in stats.vehicles_list"
-              :key="v.id"
-              class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center font-bold text-sm">
-                  🚐
-                </span>
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">{{ v.brand_model }}</h4>
-                  <p class="text-xs font-mono text-slate-400">{{ v.registration_number }} • {{ v.total_seats }} places</p>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-6 text-xs text-right">
-                <div>
-                  <p class="text-slate-400">Voyages</p>
-                  <p class="font-bold text-slate-900">{{ v.trips_count }} départs</p>
-                </div>
-                <div>
-                  <p class="text-slate-400">Passagers</p>
-                  <p class="font-bold text-slate-900">{{ v.passengers_count }} réservés</p>
-                </div>
-                <div>
-                  <p class="text-slate-400">Recettes</p>
-                  <p class="font-black text-emerald-600 text-sm">{{ Math.round(v.revenue).toLocaleString('fr-FR') }} Ar</p>
-                </div>
-              </div>
+        <div class="liste mx-2.5 mb-4">
+          <div v-for="v in vehiculesTries" :key="v.id" class="p-3">
+            <div class="flex items-baseline justify-between gap-2">
+              <b class="truncate text-sm font-semibold">{{ v.brand_model }}</b>
+              <span class="num shrink-0 text-sm font-semibold">{{ formatPrix(v.revenue) }}</span>
+            </div>
+            <div class="mt-1.5 flex items-center gap-3">
+              <span class="num shrink-0 text-xs text-encre-500">
+                {{ v.registration_number }} · {{ v.trips_count }} départs
+              </span>
+              <OccupancyGauge
+                :occupees="v.passengers_count"
+                :total="v.trips_count * v.total_seats || v.total_seats"
+                class="ml-auto max-w-[110px]"
+              />
             </div>
           </div>
         </div>
-      </div>
+      </template>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup>
-import { IonPage, IonContent } from '@ionic/vue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { IonPage, IonContent, IonSpinner } from '@ionic/vue'
+import AppHeader from '../../components/AppHeader.vue'
+import SplitBar from '../../components/SplitBar.vue'
+import OccupancyGauge from '../../components/OccupancyGauge.vue'
 import apiClient from '../../services/api'
 
 const stats = ref(null)
 
 onMounted(async () => {
-  try {
-    const res = await apiClient.get('/stats/overview')
-    stats.value = res.data
-  } catch (err) {
-    console.error(err)
-  }
+  const reponse = await apiClient.get('/stats/overview')
+  stats.value = reponse.data
 })
+
+// Le détail par véhicule se compare d'un balayage vertical : la meilleure
+// recette d'abord.
+const vehiculesTries = computed(() =>
+  [...(stats.value?.vehicles_list || [])].sort((a, b) => (b.revenue || 0) - (a.revenue || 0)),
+)
+
+const sousTitre = computed(() => {
+  if (!stats.value) return ''
+  return `${stats.value.vehicles_count || 0} véhicules · ${stats.value.trips_count || 0} départs`
+})
+
+function formatPrix(v) {
+  return Math.round(v || 0).toLocaleString('fr-FR')
+}
 </script>

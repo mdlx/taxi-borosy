@@ -1,180 +1,222 @@
 <template>
   <ion-page>
+    <AppHeader titre="Colis & fret" :sous-titre="sousTitre" demo>
+      <template #actions>
+        <ion-button fill="clear" size="small" @click="ouvrirEnregistrement">
+          <ion-icon slot="icon-only" :icon="addOutline" aria-label="Enregistrer un colis" />
+        </ion-button>
+      </template>
+    </AppHeader>
+
     <ion-content>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Guichet Colis & Fret</h1>
-            <p class="text-xs text-slate-500">Enregistrez de nouveaux colis, assignez-les aux véhicules et suivez les livraisons</p>
+      <div class="border-b border-encre-200 bg-white px-3 py-2">
+        <ion-segment v-model="filtre" mode="md" scrollable>
+          <ion-segment-button value="a_charger"><ion-label>À charger · {{ compte('a_charger') }}</ion-label></ion-segment-button>
+          <ion-segment-button value="en_route"><ion-label>En route · {{ compte('en_route') }}</ion-label></ion-segment-button>
+          <ion-segment-button value="arrives"><ion-label>Arrivés · {{ compte('arrives') }}</ion-label></ion-segment-button>
+          <ion-segment-button value="tous"><ion-label>Tous</ion-label></ion-segment-button>
+        </ion-segment>
+      </div>
+
+      <div v-if="parcelsStore.loading && !colisFiltres.length" class="p-6 text-center">
+        <ion-spinner name="crescent" class="text-vetiver-600" />
+      </div>
+
+      <p v-else-if="colisFiltres.length === 0" class="px-6 py-10 text-center text-sm text-encre-500">
+        Aucun colis dans cette file.
+      </p>
+
+      <!-- Le tableau de 780 px devient une liste. Le select en ligne est
+           conservé : c'était déjà la meilleure interaction de l'application. -->
+      <div v-else class="liste m-2.5">
+        <div v-for="colis in colisFiltres" :key="colis.id" class="p-3">
+          <div class="flex items-start justify-between gap-2">
+            <span class="num text-sm font-semibold">{{ colis.tracking_number }}</span>
+            <span class="num shrink-0 text-xs text-encre-500">
+              {{ colis.weight_kg }} kg · {{ formatPrix(colis.price) }} Ar
+            </span>
           </div>
 
-          <button
-            @click="showAddModal = true"
-            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow transition flex items-center gap-1.5 self-start"
-          >
-            <span>📦➕</span> Enregistrer un colis
-          </button>
-        </div>
+          <p class="mt-1 truncate text-sm">
+            {{ colis.sender_name }} <span class="text-encre-500">→</span> {{ colis.receiver_name }}
+          </p>
+          <p class="num text-xs text-encre-500">
+            {{ colis.origin_city }} → {{ colis.destination_city }}
+            <template v-if="colis.trip"> · {{ colis.trip.vehicle }}</template>
+            <template v-else> · non assigné</template>
+          </p>
 
-        <!-- Loading -->
-        <div v-if="parcelsStore.loading" class="text-center py-12">
-          <div class="inline-block w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-
-        <!-- Parcels Table -->
-        <div v-else class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div class="border border-slate-200 rounded-2xl overflow-x-auto">
-            <table class="w-full text-xs text-left min-w-[700px]">
-              <thead class="bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">
-                <tr>
-                  <th class="p-3">Numéro Suivi</th>
-                  <th class="p-3">Itinéraire</th>
-                  <th class="p-3">Expéditeur</th>
-                  <th class="p-3">Destinataire</th>
-                  <th class="p-3">Poids & Tarif</th>
-                  <th class="p-3">Statut actuel</th>
-                  <th class="p-3 text-right">Changer Statut</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                <tr v-for="p in parcelsStore.parcels" :key="p.id" class="hover:bg-slate-50/50">
-                  <td class="p-3 font-mono font-bold text-slate-900">{{ p.tracking_number }}</td>
-                  <td class="p-3 font-bold text-slate-800">{{ p.origin_city }} ➔ {{ p.destination_city }}</td>
-                  <td class="p-3">
-                    <p class="font-bold text-slate-900">{{ p.sender_name }}</p>
-                    <p class="text-slate-500 text-[10px]">📞 {{ p.sender_phone }}</p>
-                  </td>
-                  <td class="p-3">
-                    <p class="font-bold text-slate-900">{{ p.receiver_name }}</p>
-                    <p class="text-slate-500 text-[10px]">📞 {{ p.receiver_phone }}</p>
-                  </td>
-                  <td class="p-3">
-                    <p class="font-bold text-slate-900">{{ Math.round(p.price).toLocaleString('fr-FR') }} Ar</p>
-                    <p class="text-slate-500 text-[10px]">{{ p.weight_kg }} kg</p>
-                  </td>
-                  <td class="p-3">
-                    <span
-                      :class="[
-                        'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider',
-                        getStatusClass(p.status)
-                      ]"
-                    >
-                      {{ p.status }}
-                    </span>
-                  </td>
-                  <td class="p-3 text-right">
-                    <select
-                      :value="p.status"
-                      @change="updateStatus(p.id, $event.target.value)"
-                      class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                    >
-                      <option value="registered">Enregistré</option>
-                      <option value="loaded">Chargé</option>
-                      <option value="in_transit">En route</option>
-                      <option value="arrived">Arrivé en gare</option>
-                      <option value="delivered">Remis au destinataire</option>
-                    </select>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Modal: Register New Parcel -->
-        <div v-if="showAddModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 class="text-lg font-black text-slate-900">Enregistrer un colis au guichet</h3>
-              <button @click="showAddModal = false" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
-            </div>
-
-            <form @submit.prevent="submitAddParcel" class="space-y-3.5">
-              <!-- Route -->
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Ville de dépôt *</label>
-                  <input v-model="form.origin_city" required placeholder="Antananarivo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Ville de destination *</label>
-                  <input v-model="form.destination_city" required placeholder="Toamasina" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Trip Assignment -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Assigner à un départ (optionnel)</label>
-                <select v-model="form.trip_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none">
-                  <option value="">-- Sans départ assigné --</option>
-                  <option v-for="t in tripsStore.trips" :key="t.id" :value="t.id">
-                    {{ t.departure_city }} ➔ {{ t.arrival_city }} ({{ t.vehicle?.registration_number }})
-                  </option>
-                </select>
-              </div>
-
-              <!-- Sender -->
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nom expéditeur *</label>
-                  <input v-model="form.sender_name" required placeholder="ex: Bao Sahondra" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Tél. expéditeur *</label>
-                  <input v-model="form.sender_phone" required placeholder="+261 34 00 000 00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Receiver -->
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Nom destinataire *</label>
-                  <input v-model="form.receiver_name" required placeholder="ex: Koto Raymond" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Tél. destinataire *</label>
-                  <input v-model="form.receiver_phone" required placeholder="+261 32 00 000 00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-                </div>
-              </div>
-
-              <!-- Description, Weight, Price -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Description du colis</label>
-                <input v-model="form.description" placeholder="Carton de vêtements, documents, etc." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Poids (kg) *</label>
-                  <input v-model.number="form.weight_kg" type="number" step="0.5" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Frais d'envoi (Ar) *</label>
-                  <input v-model.number="form.price" type="number" step="1000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none" />
-                </div>
-              </div>
-
-              <div class="pt-2 flex justify-end gap-2">
-                <button type="button" @click="showAddModal = false" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold">Annuler</button>
-                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow">Enregistrer le colis</button>
-              </div>
-            </form>
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <StatusPill :statut="colis.status" type="colis" />
+            <select
+              :value="colis.status"
+              class="champ w-auto py-1.5 text-xs"
+              :aria-label="`Statut du colis ${colis.tracking_number}`"
+              @change="changerStatut(colis, $event.target.value)"
+            >
+              <option v-for="e in ETATS" :key="e.cle" :value="e.cle">{{ e.libelle }}</option>
+            </select>
           </div>
         </div>
       </div>
+
+      <div v-if="colisFiltres.length" class="mx-2.5 mb-4 flex items-center justify-between rounded-carte border border-encre-200 bg-white px-3.5 py-2.5">
+        <span class="lab">Recette fret · {{ colisFiltres.length }} colis</span>
+        <span class="num text-base font-semibold">{{ formatPrix(recetteFiltre) }} Ar</span>
+      </div>
+
+      <!-- Enregistrement en feuille, en trois groupes, au lieu d'une modale
+           de douze champs d'un seul tenant. -->
+      <ion-modal
+        :is-open="feuilleOuverte"
+        :initial-breakpoint="0.9"
+        :breakpoints="[0, 0.9]"
+        @did-dismiss="feuilleOuverte = false"
+      >
+        <ion-content>
+          <div v-if="colisEnregistre" class="p-4 text-center">
+            <span class="pastille pastille-ok mb-4"><span class="point"></span> Colis enregistré</span>
+            <span class="lab">Numéro de suivi</span>
+            <!-- La seule chose que le client emporte du guichet mérite la plus
+                 grosse typographie de l'écran. -->
+            <p class="num my-1 text-xl font-semibold">{{ colisEnregistre.tracking_number }}</p>
+            <p class="text-xs text-encre-500">À communiquer à l’expéditeur.</p>
+            <div class="mt-5 flex flex-col gap-2">
+              <button type="button" class="btn-primaire btn-large" @click="imprimer">
+                Imprimer le récépissé
+              </button>
+              <button type="button" class="btn-secondaire btn-large" @click="feuilleOuverte = false">
+                Terminer
+              </button>
+            </div>
+          </div>
+
+          <form v-else class="p-4" @submit.prevent="enregistrer">
+            <h2 class="mb-4 text-lg">Enregistrer un colis</h2>
+
+            <div class="flex flex-col gap-3.5">
+              <span class="lab">1 · Trajet</span>
+              <div class="flex gap-2.5">
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Dépôt</span>
+                  <input v-model="form.origin_city" class="champ" list="villes-colis" required />
+                </label>
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Destination</span>
+                  <input v-model="form.destination_city" class="champ" list="villes-colis" required />
+                </label>
+              </div>
+              <datalist id="villes-colis">
+                <option v-for="c in tripsStore.cities" :key="c" :value="c" />
+              </datalist>
+              <label class="block">
+                <span class="lab mb-1.5">Assigner à un départ</span>
+                <select v-model="form.trip_id" class="champ">
+                  <option value="">Non assigné pour l’instant</option>
+                  <option v-for="t in tripsStore.trips" :key="t.id" :value="t.id">
+                    {{ formatHeure(t.departure_time) }} · {{ t.departure_city }} → {{ t.arrival_city }}
+                  </option>
+                </select>
+              </label>
+
+              <hr class="border-encre-200" />
+              <span class="lab">2 · Personnes</span>
+              <div class="flex gap-2.5">
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Expéditeur</span>
+                  <input v-model="form.sender_name" class="champ" placeholder="Bao Sahondra" required />
+                </label>
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Son téléphone</span>
+                  <input v-model="form.sender_phone" class="champ num" inputmode="tel" required />
+                </label>
+              </div>
+              <div class="flex gap-2.5">
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Destinataire</span>
+                  <input v-model="form.receiver_name" class="champ" placeholder="Koto Raymond" required />
+                </label>
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Son téléphone</span>
+                  <input v-model="form.receiver_phone" class="champ num" inputmode="tel" required />
+                </label>
+              </div>
+
+              <hr class="border-encre-200" />
+              <span class="lab">3 · Colis et tarif</span>
+              <label class="block">
+                <span class="lab mb-1.5">Description</span>
+                <input v-model="form.description" class="champ" placeholder="Carton de vêtements" />
+              </label>
+              <div class="flex gap-2.5">
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Poids (kg)</span>
+                  <input v-model.number="form.weight_kg" type="number" step="0.5" min="0" class="champ num" required />
+                </label>
+                <label class="block min-w-0 flex-1">
+                  <span class="lab mb-1.5">Frais (Ar)</span>
+                  <input v-model.number="form.price" type="number" step="1000" min="0" class="champ num" required />
+                </label>
+              </div>
+
+              <p v-if="erreur" class="erreur">{{ erreur }}</p>
+
+              <div class="mt-1 flex gap-2">
+                <button type="button" class="btn-secondaire flex-1" @click="feuilleOuverte = false">
+                  Annuler
+                </button>
+                <button type="submit" class="btn-primaire flex-1" :disabled="parcelsStore.loading">
+                  Enregistrer
+                </button>
+              </div>
+            </div>
+          </form>
+        </ion-content>
+      </ion-modal>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup>
-import { IonPage, IonContent } from '@ionic/vue'
-import { ref, reactive, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted } from 'vue'
+import {
+  IonPage,
+  IonContent,
+  IonButton,
+  IonIcon,
+  IonModal,
+  IonSegment,
+  IonSegmentButton,
+  IonLabel,
+  IonSpinner,
+} from '@ionic/vue'
+import { addOutline } from 'ionicons/icons'
+import AppHeader from '../../components/AppHeader.vue'
+import StatusPill from '../../components/StatusPill.vue'
 import { useParcelsStore } from '../../stores/parcels'
 import { useTripsStore } from '../../stores/trips'
 
 const parcelsStore = useParcelsStore()
 const tripsStore = useTripsStore()
-const showAddModal = ref(false)
+
+const filtre = ref('a_charger')
+const feuilleOuverte = ref(false)
+const colisEnregistre = ref(null)
+const erreur = ref('')
+
+const ETATS = [
+  { cle: 'registered', libelle: 'Enregistré' },
+  { cle: 'loaded', libelle: 'Chargé' },
+  { cle: 'in_transit', libelle: 'En route' },
+  { cle: 'arrived', libelle: 'Arrivé' },
+  { cle: 'delivered', libelle: 'Remis' },
+]
+
+const FILES = {
+  a_charger: ['registered', 'loaded'],
+  en_route: ['in_transit'],
+  arrives: ['arrived', 'delivered'],
+}
 
 const form = reactive({
   origin_city: 'Antananarivo',
@@ -185,42 +227,74 @@ const form = reactive({
   receiver_name: '',
   receiver_phone: '',
   description: '',
-  weight_kg: 2.0,
+  weight_kg: 2,
   price: 20000,
 })
 
 onMounted(async () => {
-  await Promise.all([
-    parcelsStore.fetchParcels(),
-    tripsStore.fetchTrips(),
-  ])
+  await Promise.all([parcelsStore.fetchParcels(), tripsStore.fetchTrips(), tripsStore.fetchCities()])
 })
 
-async function submitAddParcel() {
+function compte(file) {
+  return parcelsStore.parcels.filter((c) => FILES[file]?.includes(c.status)).length
+}
+
+const colisFiltres = computed(() => {
+  if (filtre.value === 'tous') return parcelsStore.parcels
+  return parcelsStore.parcels.filter((c) => FILES[filtre.value]?.includes(c.status))
+})
+
+const recetteFiltre = computed(() =>
+  colisFiltres.value.reduce((total, c) => total + (c.price || 0), 0),
+)
+
+const sousTitre = computed(() => {
+  const n = parcelsStore.parcels.length
+  return `${n} colis · ${compte('a_charger')} à charger`
+})
+
+function ouvrirEnregistrement() {
+  colisEnregistre.value = null
+  erreur.value = ''
+  feuilleOuverte.value = true
+}
+
+async function enregistrer() {
+  erreur.value = ''
   try {
-    await parcelsStore.registerParcel(form)
-    showAddModal.value = false
-    form.sender_name = ''
-    form.sender_phone = ''
-    form.receiver_name = ''
-    form.receiver_phone = ''
-    form.description = ''
+    // Le store renvoie { parcel: ... }, pas le colis directement.
+    const reponse = await parcelsStore.registerParcel(form)
+    colisEnregistre.value = reponse.parcel || reponse
+    Object.assign(form, {
+      sender_name: '',
+      sender_phone: '',
+      receiver_name: '',
+      receiver_phone: '',
+      description: '',
+    })
   } catch (err) {
-    alert(err.response?.data?.error || "Erreur lors de l'enregistrement")
+    erreur.value = err.response?.data?.error || "L'enregistrement a échoué."
   }
 }
 
-async function updateStatus(parcelId, status) {
-  await parcelsStore.updateStatus(parcelId, status)
+async function changerStatut(colis, statut) {
+  await parcelsStore.updateStatus(colis.id, statut)
 }
 
-function getStatusClass(status) {
-  switch (status) {
-    case 'delivered': return 'bg-emerald-100 text-emerald-800'
-    case 'in_transit': return 'bg-blue-100 text-blue-800 animate-pulse'
-    case 'loaded': return 'bg-amber-100 text-amber-800'
-    case 'arrived': return 'bg-indigo-100 text-indigo-800'
-    default: return 'bg-slate-100 text-slate-800'
-  }
+function imprimer() {
+  window.print()
+}
+
+function formatHeure(dt) {
+  return new Date(dt).toLocaleString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function formatPrix(v) {
+  return Math.round(v || 0).toLocaleString('fr-FR')
 }
 </script>

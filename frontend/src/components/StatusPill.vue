@@ -13,7 +13,7 @@ import { computed } from 'vue'
 
 const props = defineProps({
   statut: { type: String, default: '' },
-  /** trajet | reservation | colis */
+  /** trajet | reservation | vehicule | colis */
   type: { type: String, default: 'trajet' },
 })
 
@@ -32,6 +32,11 @@ const VOCABULAIRE = {
     boarded: ['À bord', 'pastille-ok', true],
     completed: ['Terminé', '', false],
     cancelled: ['Annulé', 'pastille-alerte', false],
+  },
+  vehicule: {
+    active: ['En service', 'pastille-ok', true],
+    maintenance: ['Atelier', 'pastille-du', true],
+    inactive: ['Hors service', '', false],
   },
   colis: {
     registered: ['Enregistré', '', false],
