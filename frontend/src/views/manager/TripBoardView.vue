@@ -1,85 +1,123 @@
 <template>
   <ion-page>
+    <AppHeader titre="Départs" :sous-titre="sousTitre" demo>
+      <template #actions>
+        <ion-button router-link="/manager/schedule" fill="clear" size="small">
+          <ion-icon slot="icon-only" :icon="addOutline" aria-label="Programmer un départ" />
+        </ion-button>
+      </template>
+    </AppHeader>
+
     <ion-content>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Tableau des Départs & Guichet d'Embarquement</h1>
-            <p class="text-xs text-slate-500">Pointez les passagers, encaissez le solde de 70% et gérez le chargement</p>
+      <ion-refresher slot="fixed" @ion-refresh="rafraichir">
+        <ion-refresher-content />
+      </ion-refresher>
+
+      <!-- Filtres en une rangée : le tableau des départs est un poste de travail -->
+      <div class="border-b border-encre-200 bg-white px-3 py-2">
+        <ion-segment v-model="filtre" mode="md">
+          <ion-segment-button value="aujourdhui"><ion-label>Aujourd’hui</ion-label></ion-segment-button>
+          <ion-segment-button value="demain"><ion-label>Demain</ion-label></ion-segment-button>
+          <ion-segment-button value="tous"><ion-label>Tous</ion-label></ion-segment-button>
+        </ion-segment>
+      </div>
+
+      <div v-if="tripsStore.loading && !departs.length" class="p-6 text-center">
+        <ion-spinner name="crescent" class="text-vetiver-600" />
+      </div>
+
+      <p v-else-if="departs.length === 0" class="p-8 text-center text-sm text-encre-500">
+        Aucun départ sur cette période.
+      </p>
+
+      <div v-else class="liste m-2.5">
+        <DepartureItem
+          v-for="t in departs"
+          :key="t.id"
+          :trip="t"
+          :surligne="t.status === 'boarding'"
+          :lien="`/manager/manifest/${t.id}`"
+        >
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <span class="num text-xs text-encre-500">
+              {{ placesVendues(t) }} vendues · {{ formatPrix(recetteAttendue(t)) }} Ar attendus
+            </span>
+            <span class="btn-primaire btn-sm" :class="t.status === 'boarding' ? '' : 'btn-secondaire'">
+              {{ t.status === 'boarding' ? 'Guichet' : 'Manifeste' }}
+            </span>
           </div>
-
-          <router-link
-            to="/manager/schedule"
-            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow transition flex items-center gap-1.5 self-start"
-          >
-            <span>➕</span> Programmer un départ
-          </router-link>
-        </div>
-
-        <!-- Trips List -->
-        <div class="space-y-4">
-          <div
-            v-for="t in tripsStore.trips"
-            :key="t.id"
-            class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition flex flex-col md:flex-row md:items-center justify-between gap-6"
-          >
-            <div class="space-y-2 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-bold bg-slate-900 text-white px-2.5 py-0.5 rounded-lg">
-                  {{ t.vehicle?.registration_number }}
-                </span>
-                <span class="text-xs font-bold text-slate-700">{{ t.vehicle?.brand }} {{ t.vehicle?.model }}</span>
-                <span
-                  :class="[
-                    'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md',
-                    t.status === 'boarding' ? 'bg-amber-100 text-amber-800 animate-pulse' :
-                    (t.status === 'scheduled' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700')
-                  ]"
-                >
-                  {{ t.status === 'boarding' ? 'Embarquement' : (t.status === 'scheduled' ? 'Programmé' : t.status) }}
-                </span>
-              </div>
-
-              <h3 class="text-xl font-black text-slate-900">{{ t.departure_city }} ➔ {{ t.arrival_city }}</h3>
-              <p class="text-xs text-slate-500">🕒 Départ : {{ formatDateTime(t.departure_time) }} • Billet : {{ Math.round(t.price_per_seat).toLocaleString('fr-FR') }} Ar</p>
-              <p v-if="t.notes" class="text-xs text-slate-400">📍 {{ t.notes }}</p>
-            </div>
-
-            <div class="flex items-center gap-3">
-              <router-link
-                :to="`/manager/manifest/${t.id}`"
-                class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-sm"
-              >
-                <span>📋</span> Ouvrir le Manifeste & Guichet
-              </router-link>
-            </div>
-          </div>
-        </div>
+        </DepartureItem>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup>
-import { IonPage, IonContent } from '@ionic/vue'
-import { onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import {
+  IonPage,
+  IonContent,
+  IonButton,
+  IonIcon,
+  IonSegment,
+  IonSegmentButton,
+  IonLabel,
+  IonSpinner,
+  IonRefresher,
+  IonRefresherContent,
+} from '@ionic/vue'
+import { addOutline } from 'ionicons/icons'
+import AppHeader from '../../components/AppHeader.vue'
+import DepartureItem from '../../components/DepartureItem.vue'
 import { useTripsStore } from '../../stores/trips'
 
 const tripsStore = useTripsStore()
+const filtre = ref('aujourdhui')
 
-onMounted(async () => {
+onMounted(() => tripsStore.fetchTrips())
+
+async function rafraichir(event) {
   await tripsStore.fetchTrips()
+  event.target.complete()
+}
+
+function memeJour(dateStr, decalage = 0) {
+  const jour = new Date()
+  jour.setDate(jour.getDate() + decalage)
+  return new Date(dateStr).toDateString() === jour.toDateString()
+}
+
+const departs = computed(() => {
+  const liste = tripsStore.trips.filter((t) => t.status !== 'cancelled')
+  const filtres =
+    filtre.value === 'tous'
+      ? liste
+      : liste.filter((t) => memeJour(t.departure_time, filtre.value === 'demain' ? 1 : 0))
+
+  // L'embarquement en cours remonte en tête, le reste suit l'heure.
+  return [...filtres].sort((a, b) => {
+    if (a.status === 'boarding' && b.status !== 'boarding') return -1
+    if (b.status === 'boarding' && a.status !== 'boarding') return 1
+    return new Date(a.departure_time) - new Date(b.departure_time)
+  })
 })
 
-function formatDateTime(dtStr) {
-  if (!dtStr) return ''
-  const d = new Date(dtStr)
-  return d.toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+const sousTitre = computed(() => {
+  const n = departs.value.length
+  return `${n} départ${n > 1 ? 's' : ''} · ${
+    filtre.value === 'tous' ? 'toutes dates' : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  }`
+})
+
+function placesVendues(t) {
+  return (t.total_seats || 0) - (t.available_seats_count || 0)
+}
+
+function recetteAttendue(t) {
+  return placesVendues(t) * (t.price_per_seat || 0)
+}
+
+function formatPrix(v) {
+  return Math.round(v || 0).toLocaleString('fr-FR')
 }
 </script>
