@@ -1,99 +1,67 @@
 <template>
-  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-    <!-- Vehicle Cabin Header (Windshield) -->
-    <div class="max-w-md mx-auto">
-      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-        <div>
-          <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-            <span>🗺️</span> Plan de cabine interactif
-          </h3>
-          <p class="text-xs text-slate-500">Cliquez sur une place libre en vert pour la sélectionner</p>
-        </div>
-        <span class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-full border border-slate-200">
-          {{ vehicleTypeLabel }}
+  <div>
+    <div class="mb-3 flex items-baseline justify-between gap-2">
+      <span class="lab">Touchez une place libre</span>
+      <span class="text-xs text-encre-500">{{ libelleVehicule }}</span>
+    </div>
+
+    <!-- Pas de pare-brise dessiné ni de pare-chocs : l'allée est une gouttière,
+         donc « fenêtre » et « couloir » se lisent par position. -->
+    <div class="flex flex-col items-center gap-2">
+      <div
+        v-for="rangee in rangees"
+        :key="`r-${rangee}`"
+        class="grid items-center gap-2"
+        :style="{ gridTemplateColumns: `repeat(${nbColonnes}, 2.75rem)` }"
+      >
+        <!-- Un volant plutôt qu'un « CHAUF. » à 9 px : à 44 px de large,
+             l'abréviation ne tient pas au plancher typographique de 12 px. -->
+        <span
+          v-if="rangee === 0"
+          class="flex size-11 items-center justify-center rounded-controle bg-encre-950 text-encre-50"
+          style="grid-column: 1"
+          role="img"
+          aria-label="Poste de conduite"
+          title="Poste de conduite"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 9V3M9.5 14.5 5 19M14.5 14.5 19 19" />
+          </svg>
         </span>
-      </div>
 
-      <!-- Bus / Minibus Shape Frame -->
-      <div class="relative bg-slate-100 rounded-3xl p-5 border-4 border-slate-300 shadow-inner">
-        <!-- Windshield simulation -->
-        <div class="w-full h-8 bg-gradient-to-b from-sky-200 to-sky-100 rounded-t-2xl border-2 border-sky-300 mb-6 flex items-center justify-center text-[11px] font-bold text-sky-800 tracking-wider uppercase shadow-xs">
-          Pare-brise Avant
-        </div>
-
-        <!-- Seats Grid & Driver -->
-        <div class="space-y-3">
-          <!-- Render by rows -->
-          <div
-            v-for="rowIndex in computedRows"
-            :key="'row-' + rowIndex"
-            class="flex items-center justify-between gap-2"
-          >
-            <!-- Driver on Row 0 Col 0 -->
-            <div
-              v-if="rowIndex === 0"
-              class="w-14 h-14 rounded-xl bg-slate-800 text-white flex flex-col items-center justify-center border-2 border-slate-700 shadow-sm opacity-90 cursor-not-allowed select-none"
-              title="Poste de conduite (Chauffeur)"
-            >
-              <span class="text-lg leading-none">🧑‍✈️</span>
-              <span class="text-[9px] font-bold mt-0.5 tracking-tight">Chauffeur</span>
-            </div>
-
-            <!-- Seat items in this row -->
-            <div class="flex items-center justify-end gap-2 flex-1">
-              <template v-for="seat in getSeatsByRow(rowIndex)" :key="seat.number">
-                <button
-                  type="button"
-                  @click="handleSeatClick(seat)"
-                  :disabled="isSeatOccupied(seat.number)"
-                  :class="[
-                    'w-14 h-14 rounded-xl flex flex-col items-center justify-center font-bold text-xs transition-all relative border-2',
-                    getSeatClasses(seat.number)
-                  ]"
-                >
-                  <span class="text-[10px] opacity-75 leading-none">N°</span>
-                  <span class="text-sm font-black leading-tight">{{ seat.number }}</span>
-                  <span class="text-[8px] font-medium tracking-tight truncate max-w-[48px]">
-                    {{ getSeatStatusText(seat.number) }}
-                  </span>
-
-                  <!-- Selected Check badge -->
-                  <div
-                    v-if="selectedSeat === seat.number"
-                    class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-600 text-white rounded-full flex items-center justify-center text-[10px] shadow"
-                  >
-                    ✓
-                  </div>
-                </button>
-              </template>
-            </div>
-          </div>
-        </div>
-
-        <!-- Back of vehicle bumper -->
-        <div class="w-full h-3 bg-slate-300 rounded-b-xl mt-6"></div>
-      </div>
-
-      <!-- Legend Indicator -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-xs">
-        <div class="flex items-center gap-1.5">
-          <div class="w-3.5 h-3.5 rounded-md bg-emerald-500 border border-emerald-600"></div>
-          <span class="text-slate-600">Libre (Disponible)</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <div class="w-3.5 h-3.5 rounded-md bg-blue-600 border border-blue-700"></div>
-          <span class="text-slate-900 font-semibold">Votre choix</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <div class="w-3.5 h-3.5 rounded-md bg-rose-200 border border-rose-300"></div>
-          <span class="text-slate-600">Réservé (30% payé)</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <div class="w-3.5 h-3.5 rounded-md bg-amber-400 border border-amber-500"></div>
-          <span class="text-slate-600">Embarqué</span>
-        </div>
+        <button
+          v-for="place in placesDeRangee(rangee)"
+          :key="place.number"
+          type="button"
+          class="size-11 rounded-controle border text-sm font-medium transition"
+          :class="[classesPlace(place.number), estApresAllee(place) ? 'ml-3' : '']"
+          :style="{ gridColumn: (place.col ?? 0) + 1 }"
+          :disabled="estOccupee(place.number)"
+          :aria-label="libelleAccessible(place)"
+          :aria-pressed="selectedSeat === place.number"
+          @click="choisir(place)"
+        >
+          <span class="num">{{ place.number }}</span>
+        </button>
       </div>
     </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-xs text-encre-500">
+      <span class="flex items-center gap-1.5">
+        <i class="cle border-encre-300 bg-white"></i> Libre
+      </span>
+      <span class="flex items-center gap-1.5">
+        <i class="cle border-dashed border-encre-300 bg-encre-100"></i> Occupée
+      </span>
+      <span class="flex items-center gap-1.5">
+        <i class="cle border-vetiver-600 bg-vetiver-600"></i> Votre place
+      </span>
+    </div>
+    <p class="num mt-2 text-center text-xs text-encre-500">
+      ← fenêtre · allée · fenêtre →
+    </p>
   </div>
 </template>
 
@@ -101,85 +69,104 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  layout: {
-    type: Object,
-    default: () => ({ rows: 6, columns: 4, seats: [] }),
-  },
-  seatStatusMap: {
-    type: Object,
-    default: () => ({}),
-  },
-  selectedSeat: {
-    type: [String, Number],
-    default: null,
-  },
-  readOnly: {
-    type: Boolean,
-    default: false,
-  },
+  layout: { type: Object, default: () => ({ rows: 6, columns: 4, seats: [] }) },
+  seatStatusMap: { type: Object, default: () => ({}) },
+  selectedSeat: { type: [String, Number], default: null },
+  readOnly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['selectSeat'])
 
-const vehicleTypeLabel = computed(() => {
-  const t = props.layout?.type
-  if (t === 'sprinter_19') return 'Mercedes Sprinter (19 places)'
-  if (t === 'minibus_16') return 'Minibus HiAce (16 places)'
-  if (t === 'suv_7') return '4x4 Tout-terrain (7 places)'
-  return 'Véhicule standard'
+const LIBELLES = {
+  sprinter_19: 'Sprinter · 19 places',
+  minibus_16: 'Minibus HiAce · 16 places',
+  suv_7: '4×4 tout-terrain · 7 places',
+}
+const libelleVehicule = computed(() => LIBELLES[props.layout?.type] || 'Véhicule standard')
+
+const places = computed(() => props.layout?.seats || [])
+
+const rangees = computed(() => {
+  if (!places.value.length) return []
+  const max = Math.max(...places.value.map((s) => s.row || 0), 0)
+  return Array.from({ length: max + 1 }, (_, i) => i)
 })
 
-const computedRows = computed(() => {
-  const seats = props.layout?.seats || []
-  if (seats.length === 0) return [0, 1, 2, 3, 4, 5]
-  const maxRow = Math.max(...seats.map((s) => s.row || 0), 0)
-  return Array.from({ length: maxRow + 1 }, (_, i) => i)
+/** Colonnes réelles du gabarit, allée insérée au milieu. */
+const nbColonnes = computed(() => {
+  if (!places.value.length) return 4
+  return Math.max(...places.value.map((s) => (s.col ?? 0) + 1), 1)
 })
 
-function getSeatsByRow(rowIndex) {
-  const seats = props.layout?.seats || []
-  return seats.filter((s) => s.row === rowIndex).sort((a, b) => (a.col || 0) - (b.col || 0))
+/** L'allée sépare les deux moitiés de la cabine : elle se matérialise par un
+    écart, pas par une colonne fantôme — sinon la banquette arrière, qui la
+    franchit, désaligne toutes les autres rangées. */
+const indexAllee = computed(() => Math.ceil(nbColonnes.value / 2))
+
+function placesDeRangee(rangee) {
+  return places.value
+    .filter((s) => s.row === rangee)
+    .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
 }
 
-function isSeatOccupied(seatNumber) {
+function estApresAllee(place) {
+  // Toutes les colonnes au-delà de l'allée se décalent : n'en décaler qu'une
+  // creuserait l'allée mais resserrerait la colonne suivante.
+  return (place.col ?? 0) >= indexAllee.value
+}
+
+function estOccupee(numero) {
   if (props.readOnly) return true
-  const status = props.seatStatusMap[seatNumber]?.status
-  return status === 'pending' || status === 'confirmed' || status === 'boarded'
+  const statut = props.seatStatusMap[numero]?.status
+  return statut === 'pending' || statut === 'confirmed' || statut === 'boarded'
 }
 
-function getSeatStatusText(seatNumber) {
-  if (props.selectedSeat === seatNumber) return 'Choisi'
-  const info = props.seatStatusMap[seatNumber]
-  if (!info) return 'Libre'
-  if (info.status === 'boarded') return 'Embarqué'
-  if (info.status === 'confirmed' || info.status === 'pending') return 'Occupé'
-  return 'Libre'
+// Trois états seulement, contre quatre couleurs plus une animation.
+function classesPlace(numero) {
+  if (props.selectedSeat === numero) {
+    return 'border-vetiver-600 bg-vetiver-600 text-white font-semibold'
+  }
+  if (estOccupee(numero)) {
+    return 'border-dashed border-encre-300 bg-encre-100 text-encre-500 cursor-not-allowed'
+  }
+  return 'border-encre-300 bg-white text-encre-700 active:bg-vetiver-100'
 }
 
-function getSeatClasses(seatNumber) {
-  const isSelected = props.selectedSeat === seatNumber
-  if (isSelected) {
-    return 'bg-blue-600 border-blue-700 text-white shadow-md ring-4 ring-blue-300/50 scale-105 z-10 animate-pulse'
+/** Le back-end qualifie déjà chaque place dans `label` (« Place 2 (Avant
+    Fenêtre) ») : cette donnée fait foi. La géométrie ne sert que de repli
+    pour les gabarits qui ne la renseignent pas. */
+function cotePlace(place) {
+  const label = (place.label || '').toLowerCase()
+  if (label.includes('fenêtre') || label.includes('fenetre')) return 'côté fenêtre'
+  if (label.includes('allée') || label.includes('allee') || label.includes('couloir')) {
+    return 'côté allée'
   }
-
-  const info = props.seatStatusMap[seatNumber]
-  if (!info) {
-    return 'bg-emerald-50 hover:bg-emerald-100 border-emerald-400 text-emerald-800 hover:scale-105 cursor-pointer shadow-xs active:scale-95'
-  }
-
-  if (info.status === 'boarded') {
-    return 'bg-amber-100 border-amber-300 text-amber-800 cursor-not-allowed opacity-80'
-  }
-
-  if (info.status === 'confirmed' || info.status === 'pending') {
-    return 'bg-rose-100 border-rose-200 text-rose-800 cursor-not-allowed opacity-75'
-  }
-
-  return 'bg-emerald-50 border-emerald-400 text-emerald-800'
+  const col = place.col ?? 0
+  return col === 0 || col === nbColonnes.value - 1 ? 'côté fenêtre' : 'côté allée'
 }
 
-function handleSeatClick(seat) {
-  if (props.readOnly || isSeatOccupied(seat.number)) return
-  emit('selectSeat', seat.number)
+function libelleAccessible(place) {
+  if (estOccupee(place.number)) return `Place ${place.number}, occupée`
+  return `Place ${place.number}, libre, ${cotePlace(place)}`
+}
+
+function choisir(place) {
+  if (props.readOnly || estOccupee(place.number)) return
+  emit('selectSeat', place.number, cotePlace(place))
 }
 </script>
+
+<style scoped>
+.allee {
+  align-self: stretch;
+}
+.cle {
+  display: block;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  flex: none;
+  border-radius: 3px;
+  border-width: 1px;
+  border-style: solid;
+}
+</style>

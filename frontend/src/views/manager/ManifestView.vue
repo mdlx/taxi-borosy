@@ -78,7 +78,7 @@
                   :disabled="encaissementEnCours === p.reservation_id"
                   @click="encaisser(p)"
                 >
-                  <span class="px-1 text-center text-[0.6875rem] font-semibold leading-tight">
+                  <span class="px-1 text-center text-xs font-semibold leading-tight">
                     Encaisser<br />
                     <b class="num text-xs">{{ formatPrix(p.remaining_amount) }}</b>
                   </span>

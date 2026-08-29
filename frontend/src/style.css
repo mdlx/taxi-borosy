@@ -106,7 +106,7 @@
 @layer components {
   /* --- Étiquette de section --- */
   .lab {
-    @apply block text-[0.6875rem] font-semibold uppercase tracking-[0.09em] text-encre-500;
+    @apply block text-xs font-semibold uppercase tracking-[0.09em] text-encre-500;
   }
 
   /* --- Boutons : trois variantes, un seul plein par écran --- */
@@ -166,7 +166,7 @@
   /* --- Pastilles d'état : la forme porte l'information, pas la couleur seule --- */
   .pastille {
     @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-controle
-           bg-encre-100 px-2 py-1 text-[0.6875rem] font-semibold
+           bg-encre-100 px-2 py-1 text-xs font-semibold
            uppercase tracking-[0.05em] text-encre-700;
   }
   .pastille-ok {
@@ -207,7 +207,7 @@ ion-tab-button {
 }
 
 ion-tab-button ion-label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   margin-top: 2px;
 }

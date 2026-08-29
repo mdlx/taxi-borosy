@@ -10,7 +10,7 @@
   >
     <div class="w-[3.25rem] shrink-0">
       <b class="num block whitespace-nowrap text-base font-semibold leading-tight">{{ heure }}</b>
-      <span class="num block whitespace-nowrap text-[0.6875rem] leading-tight text-encre-500">
+      <span class="num block whitespace-nowrap text-xs leading-tight text-encre-500">
         {{ sousHeure }}
       </span>
     </div>
