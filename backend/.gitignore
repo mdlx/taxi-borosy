@@ -1,0 +1,33 @@
+# Voir https://help.github.com/articles/ignoring-files pour la doc.
+
+# Config Bundler.
+/.bundle
+
+# Fichiers d'environnement.
+/.env*
+!/.env.example
+
+# Logs et fichiers temporaires.
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# Pidfiles, en conservant le dossier.
+/tmp/pids/*
+!/tmp/pids/.keep
+
+# Storage (fichiers uploadés en dev et bases SQLite).
+/storage/*
+!/storage/.keep
+/tmp/storage/*
+!/tmp/storage/.keep
+
+# Assets.
+/node_modules/
+/app/assets/builds/*
+!/app/assets/builds/.keep
+/public/assets
+
+# Clé maître de déchiffrement des credentials — ne JAMAIS committer.
+/config/master.key

@@ -1,0 +1,18 @@
+# --- Outils d'agent / état local ---
+.omc/
+agentdb.rvf
+agentdb.rvf.lock
+
+# --- Système & éditeurs ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- Environnement ---
+.env
+.env.*
+!.env.example

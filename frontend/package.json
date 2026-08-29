@@ -1,0 +1,28 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.41"
+  },
+  "devDependencies": {
+    "@ionic/core": "^9.0.1",
+    "@ionic/vue": "^9.0.1",
+    "@ionic/vue-router": "^9.0.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-vue": "^6.0.8",
+    "axios": "^1.20.0",
+    "lucide-vue-next": "^1.0.0",
+    "pinia": "^4.0.3",
+    "qrcode.vue": "^3.10.0",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.2.2",
+    "vue-router": "^4.6.4"
+  }
+}
