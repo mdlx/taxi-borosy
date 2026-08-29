@@ -52,7 +52,7 @@
              cèdent la place aux départs, avec action directe. -->
         <div class="flex items-center justify-between px-3.5 py-2">
           <span class="lab">Prochains départs</span>
-          <router-link to="/manager/trip-board" class="text-xs font-semibold text-vetiver-600">
+          <router-link to="/manager/trip-board" class="lien-inline text-xs font-semibold text-vetiver-600">
             Tout voir
           </router-link>
         </div>

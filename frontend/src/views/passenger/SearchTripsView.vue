@@ -11,7 +11,7 @@
            chercher un départ, pas relire la description du produit. -->
       <button
         type="button"
-        class="flex w-full items-center gap-2 border-b border-encre-200 bg-white px-3.5 py-2.5 text-left"
+        class="flex min-h-[48px] w-full items-center gap-2 border-b border-encre-200 bg-white px-3.5 py-2.5 text-left"
         @click="filtresOuverts = true"
       >
         <ion-icon :icon="searchOutline" class="shrink-0 text-encre-500" aria-hidden="true" />
@@ -26,7 +26,7 @@
         <button
           v-if="filtresActifs"
           type="button"
-          class="text-xs font-semibold text-vetiver-600"
+          class="lien-inline text-xs font-semibold text-vetiver-600"
           @click="reinitialiser"
         >
           Tout afficher
@@ -40,7 +40,7 @@
       <div v-else-if="trajetsFiltres.length === 0" class="px-6 py-12 text-center">
         <p class="text-sm font-semibold">Aucun départ ne correspond</p>
         <p class="mt-1 text-xs text-encre-500">Élargissez la date ou la destination.</p>
-        <button type="button" class="btn-secondaire btn-sm mt-4" @click="reinitialiser">
+        <button type="button" class="btn-secondaire mt-4" @click="reinitialiser">
           Réinitialiser
         </button>
       </div>

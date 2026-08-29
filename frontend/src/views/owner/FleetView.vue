@@ -16,7 +16,7 @@
       <div v-else-if="vehiclesStore.vehicles.length === 0" class="px-6 py-12 text-center">
         <p class="text-sm font-semibold">Aucun véhicule enregistré</p>
         <p class="mt-1 text-xs text-encre-500">Ajoutez un véhicule pour qu’il puisse être programmé.</p>
-        <button type="button" class="btn-primaire btn-sm mt-4" @click="ouvrirAjout">
+        <button type="button" class="btn-primaire mt-4" @click="ouvrirAjout">
           Ajouter un véhicule
         </button>
       </div>
@@ -38,10 +38,10 @@
           <p v-else class="mt-1 text-xs text-encre-500">Non programmé</p>
 
           <div class="mt-2.5 flex gap-2">
-            <button type="button" class="btn-secondaire btn-sm" @click="apercu = v">
+            <button type="button" class="btn-secondaire" @click="apercu = v">
               Voir le plan
             </button>
-            <button type="button" class="btn-discret btn-sm text-brique-600" @click="demanderSuppression(v)">
+            <button type="button" class="btn-discret text-brique-600" @click="demanderSuppression(v)">
               Retirer
             </button>
           </div>

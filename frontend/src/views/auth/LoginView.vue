@@ -34,7 +34,7 @@
             />
             <button
               type="button"
-              class="mt-1.5 text-xs font-semibold text-vetiver-600"
+              class="lien-inline mt-1.5 text-xs font-semibold text-vetiver-600"
               @click="afficherMotDePasse = !afficherMotDePasse"
             >
               {{ afficherMotDePasse ? 'Masquer' : 'Afficher' }} le mot de passe
@@ -50,7 +50,7 @@
 
         <p class="mt-3 text-center text-sm text-encre-500">
           Pas encore de compte ?
-          <router-link to="/register" class="font-semibold text-vetiver-600">S’inscrire</router-link>
+          <router-link to="/register" class="lien-inline font-semibold text-vetiver-600">S’inscrire</router-link>
         </p>
 
         <hr class="my-5 border-encre-200" />

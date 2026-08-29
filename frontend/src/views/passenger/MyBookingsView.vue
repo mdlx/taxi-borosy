@@ -16,7 +16,7 @@
         <p class="mt-1 text-xs text-encre-500">
           Réservez une place avec 30 % d’acompte, le solde se règle à la gare.
         </p>
-        <router-link to="/search" class="btn-primaire btn-sm mt-4">Trouver un départ</router-link>
+        <router-link to="/search" class="btn-primaire mt-4">Trouver un départ</router-link>
       </div>
 
       <div v-else class="flex flex-col gap-3 p-3">

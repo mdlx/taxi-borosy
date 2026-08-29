@@ -68,7 +68,7 @@
 
         <p class="mt-3 text-center text-sm text-encre-500">
           Déjà inscrit ?
-          <router-link to="/login" class="font-semibold text-vetiver-600">Se connecter</router-link>
+          <router-link to="/login" class="lien-inline font-semibold text-vetiver-600">Se connecter</router-link>
         </p>
       </div>
     </ion-content>

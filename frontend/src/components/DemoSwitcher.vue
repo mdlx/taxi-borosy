@@ -3,8 +3,9 @@
        occupant la position la plus visible de l'application. -->
   <button
     type="button"
-    class="mr-1 inline-flex items-center gap-1.5 rounded-controle border border-encre-200
-           bg-encre-100 px-2 py-1 text-xs font-medium text-encre-700"
+    class="mr-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-controle
+           border border-encre-200 bg-encre-100 px-2.5 py-1.5 text-xs
+           font-medium text-encre-700"
     @click="ouvert = true"
   >
     <span class="size-1.5 rounded-full bg-vetiver-600" aria-hidden="true"></span>

@@ -1,4 +1,18 @@
+/* L'ordre des couches est déclaré en premier : le CSS d'Ionic entre dans une
+   couche « ionic » placée sous celles de Tailwind. Sans cela son reset
+   `button { padding: 0; line-height: 1 }`, écrit hors couche, l'emporte sur
+   tout le reste — y compris sur les utilitaires de padding posés sur un
+   <button>, qui devenaient sans effet. */
+@layer ionic, theme, base, components, utilities;
+
 @import "tailwindcss";
+
+@import "@ionic/vue/css/core.css" layer(ionic);
+@import "@ionic/vue/css/normalize.css" layer(ionic);
+@import "@ionic/vue/css/structure.css" layer(ionic);
+@import "@ionic/vue/css/typography.css" layer(ionic);
+@import "@ionic/vue/css/padding.css" layer(ionic);
+@import "@ionic/vue/css/flex-utils.css" layer(ionic);
 
 /* ==========================================================================
    Taxi-Borosy — système de design
@@ -109,15 +123,8 @@
     @apply block text-xs font-semibold uppercase tracking-[0.09em] text-encre-500;
   }
 
-  /* --- Boutons : trois variantes, un seul plein par écran --- */
-  .btn,
-  .btn-primaire,
-  .btn-secondaire,
-  .btn-discret {
-    @apply inline-flex items-center justify-center gap-2 rounded-controle
-           px-4 py-2.5 text-sm font-semibold transition
-           disabled:cursor-not-allowed disabled:opacity-45;
-  }
+  /* --- Boutons : couleurs et graisse. Le modèle de boîte est défini plus
+         bas, hors couche — voir la note sur le reset d'Ionic. --- */
   .btn-primaire {
     @apply bg-vetiver-600 text-white hover:bg-vetiver-700 active:bg-vetiver-700;
   }
@@ -125,13 +132,7 @@
     @apply border border-encre-300 bg-white text-encre-950 hover:bg-encre-100;
   }
   .btn-discret {
-    @apply px-2 text-encre-500 hover:text-encre-950;
-  }
-  .btn-sm {
-    @apply px-3 py-1.5 text-xs;
-  }
-  .btn-large {
-    @apply w-full py-3 text-[0.9375rem];
+    @apply text-encre-500 hover:text-encre-950;
   }
 
   /* --- Surfaces --- */
@@ -184,10 +185,77 @@
 }
 
 /* --------------------------------------------------------------------------
+   Modèle de boîte des contrôles — VOLONTAIREMENT HORS COUCHE.
+
+   Le core.css d'Ionic pose `button { padding: 0; border: 0; line-height: 1 }`
+   sans couche CSS. Or une règle hors couche l'emporte toujours sur une règle
+   dans @layer, quelle que soit la spécificité : placées dans
+   @layer components, ces déclarations étaient écrasées et tous les boutons
+   de l'application retombaient à 15 px de haut.
+
+   Seul le modèle de boîte est ici ; couleurs et graisses restent dans
+   @layer components pour que les utilitaires Tailwind puissent encore les
+   surcharger au cas par cas (par exemple `text-brique-600` sur « Retirer »).
+
+   Cible tactile : 44 px minimum, sauf .btn-sm qui n'habille que des libellés
+   placés à l'intérieur d'une zone tappable plus large (lignes de liste).
+   -------------------------------------------------------------------------- */
+.btn,
+.btn-primaire,
+.btn-secondaire,
+.btn-discret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-controle);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn:disabled,
+.btn-primaire:disabled,
+.btn-secondaire:disabled,
+.btn-discret:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.btn-discret {
+  padding-inline: 0.5rem;
+}
+
+.btn-large {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+}
+
+/* Libellé d'action à l'intérieur d'une ligne déjà tappable : la cible reste
+   la ligne entière, pas cette étiquette. */
+.btn-sm {
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.champ {
+  min-height: 44px;
+  line-height: 1.3;
+}
+
+/* --------------------------------------------------------------------------
    Ionic : ajustements de gabarit
    -------------------------------------------------------------------------- */
 ion-toolbar {
-  --min-height: 48px;
+  --min-height: 52px;
   --padding-start: 0.875rem;
   --padding-end: 0.875rem;
   --border-width: 0 0 1px 0 !important;
@@ -218,6 +286,32 @@ ion-tab-button.tab-selected ion-label {
 
 ion-content {
   --background: #f1f3ef;
+}
+
+ion-searchbar {
+  --border-radius: var(--radius-controle);
+  --min-height: 44px;
+  min-height: 44px;
+}
+
+ion-searchbar .searchbar-input {
+  min-height: 44px;
+}
+
+/* Lien texte au fil d'une phrase : on agrandit la zone tappable par du
+   padding compensé, sans décaler la ligne de base. */
+.lien-inline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+}
+
+/* Les boutons Ionic portent déjà leur propre cible tactile ; on ne garde que
+   la mise au gabarit du reste. */
+ion-segment-button {
+  --min-height: 44px;
 }
 
 ion-modal {

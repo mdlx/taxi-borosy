@@ -11,13 +11,8 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
 
-/* Ionic : base obligatoire, puis les utilitaires de gabarit. */
-import '@ionic/vue/css/core.css'
-import '@ionic/vue/css/normalize.css'
-import '@ionic/vue/css/structure.css'
-import '@ionic/vue/css/typography.css'
-import '@ionic/vue/css/padding.css'
-import '@ionic/vue/css/flex-utils.css'
+/* Le CSS d'Ionic est importé depuis style.css, dans une couche dédiée :
+   voir la note sur l'ordre des couches. */
 
 import './style.css'
 

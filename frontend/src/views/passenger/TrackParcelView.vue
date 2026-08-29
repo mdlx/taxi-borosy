@@ -34,7 +34,7 @@
             v-for="exemple in EXEMPLES"
             :key="exemple"
             type="button"
-            class="btn-secondaire btn-sm num"
+            class="btn-secondaire num"
             @click="remplir(exemple)"
           >
             {{ exemple }}
