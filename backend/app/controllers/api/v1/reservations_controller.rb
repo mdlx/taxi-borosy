@@ -1,30 +1,54 @@
 module Api
   module V1
     class ReservationsController < ApplicationController
+      # Accepte une place (seat_number) ou plusieurs (seat_numbers), pour un
+      # groupe qui voyage ensemble. Les places d'un même groupe sont réservées
+      # dans une seule transaction : sans cela, une place prise entre deux
+      # appels laisserait le groupe avec deux sièges sur trois, déjà payés.
       def create
         trip = Trip.find(params[:trip_id])
+        numeros = numeros_de_place
 
-        reservation = trip.reservations.build(reservation_params)
-        reservation.user = current_user if current_user
-
-        if reservation.save
-          # If online booking with 30% advance deposit payment
-          if params[:pay_now] != false
-            payment_method = params[:payment_method] || "mvola"
-            reservation.confirm_deposit!(
-              payment_method: payment_method,
-              transaction_ref: params[:transaction_ref],
-              collected_by: current_user&.manager? ? current_user : nil
-            )
-          end
-
-          render json: {
-            message: "Réservation enregistrée avec succès !",
-            reservation: serialize_reservation(reservation)
-          }, status: :created
-        else
-          render json: { error: reservation.errors.full_messages.join(", ") }, status: :unprocessable_entity
+        if numeros.empty?
+          return render json: { error: "Aucune place sélectionnée" }, status: :unprocessable_entity
         end
+
+        reservations = []
+
+        ActiveRecord::Base.transaction do
+          numeros.each do |numero|
+            reservation = trip.reservations.build(
+              reservation_params.merge(seat_number: numero)
+            )
+            reservation.user = current_user if current_user
+
+            unless reservation.save
+              raise ActiveRecord::Rollback,
+                    "Place #{numero} : #{reservation.errors.full_messages.join(', ')}"
+            end
+
+            if params[:pay_now] != false
+              reservation.confirm_deposit!(
+                payment_method: params[:payment_method] || "mvola",
+                transaction_ref: params[:transaction_ref],
+                collected_by: current_user&.manager? ? current_user : nil
+              )
+            end
+
+            reservations << reservation
+          end
+        end
+
+        if reservations.size != numeros.size
+          return render json: { error: message_echec(trip, numeros) }, status: :unprocessable_entity
+        end
+
+        render json: {
+          message: message_succes(reservations.size),
+          # `reservation` reste au singulier pour les clients existants.
+          reservation: serialize_reservation(reservations.first),
+          reservations: reservations.map { |r| serialize_reservation(r) }
+        }, status: :created
       rescue ActiveRecord::RecordNotFound
         render json: { error: "Départ introuvable" }, status: :not_found
       end
@@ -85,6 +109,34 @@ module Api
 
       def reservation_params
         params.require(:reservation).permit(:seat_number, :passenger_name, :passenger_phone, :passenger_cin)
+      end
+
+      # Places demandées, dédoublonnées en conservant l'ordre de sélection.
+      def numeros_de_place
+        bruts = params[:seat_numbers] || params.dig(:reservation, :seat_numbers)
+        bruts = Array(bruts).presence || [ params.dig(:reservation, :seat_number) ]
+        bruts.compact_blank.map(&:to_s).uniq
+      end
+
+      def message_succes(nombre)
+        return "Réservation enregistrée avec succès !" if nombre == 1
+
+        "#{nombre} places réservées avec succès !"
+      end
+
+      # La transaction est annulée en bloc : on indique lesquelles ont manqué
+      # plutôt qu'un « erreur lors de la réservation » sans objet.
+      def message_echec(trip, numeros)
+        prises = trip.reservations.where(seat_number: numeros)
+                     .where.not(status: "cancelled")
+                     .pluck(:seat_number)
+
+        if prises.any?
+          "Place#{'s' if prises.size > 1} #{prises.join(', ')} déjà réservée#{'s' if prises.size > 1}. " \
+            "Aucune place n'a été débitée, choisissez-en d'autres."
+        else
+          "La réservation a échoué. Aucune place n'a été débitée."
+        end
       end
 
       def serialize_reservation(reservation, detailed: false)

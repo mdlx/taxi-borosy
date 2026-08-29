@@ -24,6 +24,9 @@ export const useBookingsStore = defineStore('bookings', {
       this.error = null
       try {
         const response = await apiClient.post(`/trips/${tripId}/reservations`, {
+          // Un groupe qui voyage ensemble réserve ses places en un seul appel :
+          // l'API les crée dans une transaction, tout ou rien.
+          seat_numbers: bookingData.seatNumbers,
           reservation: {
             seat_number: bookingData.seatNumber,
             passenger_name: bookingData.passengerName,
@@ -35,7 +38,10 @@ export const useBookingsStore = defineStore('bookings', {
           transaction_ref: bookingData.transactionRef
         })
         this.currentBooking = response.data.reservation
-        this.myBookings.unshift(response.data.reservation)
+        // L'API renvoie l'ensemble du groupe : on les ajoute toutes, pas
+        // seulement la première.
+        const creees = response.data.reservations || [response.data.reservation]
+        this.myBookings.unshift(...creees)
         return response.data
       } catch (err) {
         this.error = err.response?.data?.error || 'Erreur lors de la réservation'

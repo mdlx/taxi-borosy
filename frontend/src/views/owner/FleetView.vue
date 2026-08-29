@@ -38,8 +38,8 @@
           <p v-else class="mt-1 text-xs text-encre-500">Non programmé</p>
 
           <div class="mt-2.5 flex gap-2">
-            <button type="button" class="btn-secondaire" @click="apercu = v">
-              Voir le plan
+            <button type="button" class="btn-secondaire" @click="ouvrirEdition(v)">
+              Modifier
             </button>
             <button type="button" class="btn-discret text-brique-600" @click="demanderSuppression(v)">
               Retirer
@@ -48,25 +48,7 @@
         </div>
       </div>
 
-      <!-- Aperçu du plan en tiroir : la liste reste lisible derrière. -->
-      <ion-modal
-        :is-open="!!apercu"
-        :initial-breakpoint="0.85"
-        :breakpoints="[0, 0.85]"
-        @did-dismiss="apercu = null"
-      >
-        <ion-content>
-          <div v-if="apercu" class="p-4">
-            <h2 class="text-lg">{{ apercu.brand }} {{ apercu.model }}</h2>
-            <p class="num mb-4 text-xs text-encre-500">
-              {{ apercu.registration_number }} · {{ apercu.total_seats }} places
-            </p>
-            <SeatMap :layout="apercu.seat_layout" read-only />
-          </div>
-        </ion-content>
-      </ion-modal>
-
-      <!-- Ajout : le gabarit se choisit en voyant le plan, pas dans un select. -->
+      <!-- Ajout et modification : le plan de cabine se compose case par case. -->
       <ion-modal
         :is-open="ajoutOuvert"
         :initial-breakpoint="0.9"
@@ -75,33 +57,7 @@
       >
         <ion-content>
           <form class="p-4" @submit.prevent="ajouter">
-            <h2 class="mb-4 text-lg">Ajouter un véhicule</h2>
-
-            <span class="lab mb-2">Gabarit</span>
-            <div class="mb-4 flex gap-2">
-              <button
-                v-for="g in GABARITS"
-                :key="g.cle"
-                type="button"
-                class="carte flex-1 p-2.5 text-center"
-                :class="form.vehicle_type === g.cle ? 'border-vetiver-600 bg-vetiver-100' : ''"
-                @click="choisirGabarit(g)"
-              >
-                <svg
-                  viewBox="0 0 34 30"
-                  class="mx-auto mb-1.5 block h-7 w-8"
-                  fill="none"
-                  :stroke="form.vehicle_type === g.cle ? '#0e5b4a' : '#6b7873'"
-                  stroke-width="1.4"
-                  aria-hidden="true"
-                >
-                  <rect :x="2" :y="g.y" width="30" :height="30 - g.y * 2" rx="3" />
-                  <path :d="g.traits" />
-                </svg>
-                <b class="block text-xs font-semibold">{{ g.libelle }}</b>
-                <span class="num text-xs text-encre-500">{{ g.places }} places</span>
-              </button>
-            </div>
+            <h2 class="mb-4 text-lg">{{ enEdition ? `Modifier le ${form.model || 'véhicule'}` : 'Ajouter un véhicule' }}</h2>
 
             <div class="flex flex-col gap-3.5">
               <div class="flex gap-2.5">
@@ -122,6 +78,10 @@
                 <span class="lab mb-1.5">Remarques</span>
                 <input v-model="form.notes" class="champ" placeholder="Climatisé, sièges confort" />
               </label>
+
+              <hr class="border-encre-200" />
+
+              <SeatLayoutEditor v-model="plan" />
 
               <p v-if="erreur" class="erreur">{{ erreur }}</p>
 
@@ -162,7 +122,7 @@ import {
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
 import AppHeader from '../../components/AppHeader.vue'
-import SeatMap from '../../components/SeatMap.vue'
+import SeatLayoutEditor from '../../components/SeatLayoutEditor.vue'
 import StatusPill from '../../components/StatusPill.vue'
 import { useVehiclesStore } from '../../stores/vehicles'
 import { useTripsStore } from '../../stores/trips'
@@ -171,22 +131,15 @@ const vehiclesStore = useVehiclesStore()
 const tripsStore = useTripsStore()
 
 const ajoutOuvert = ref(false)
-const apercu = ref(null)
+const enEdition = ref(null)
+const plan = ref(null)
 const aSupprimer = ref(null)
 const erreur = ref('')
-
-const GABARITS = [
-  { cle: 'sprinter_19', libelle: 'Sprinter', places: 19, y: 2, traits: 'M7 8h6M19 8h6M7 14h6M19 14h6M7 20h6M19 20h6' },
-  { cle: 'minibus_16', libelle: 'HiAce', places: 16, y: 4, traits: 'M7 10h6M19 10h6M7 17h6M19 17h6' },
-  { cle: 'suv_7', libelle: '4×4', places: 7, y: 7, traits: 'M9 13h5M21 13h5' },
-]
 
 const form = reactive({
   brand: '',
   model: '',
   registration_number: '',
-  vehicle_type: 'sprinter_19',
-  total_seats: 19,
   notes: '',
 })
 
@@ -220,28 +173,62 @@ function prochainDepart(vehicule) {
   return `${quand} → ${suivant.arrival_city}`
 }
 
-function libelleGabarit(type) {
-  return GABARITS.find((g) => g.cle === type)?.libelle || 'Véhicule'
+const GABARITS = {
+  sprinter_19: 'Sprinter',
+  minibus_16: 'HiAce',
+  suv_7: '4×4',
+  custom: 'Sur mesure',
 }
 
-function choisirGabarit(g) {
-  form.vehicle_type = g.cle
-  form.total_seats = g.places
+function libelleGabarit(type) {
+  return GABARITS[type] || 'Véhicule'
 }
 
 function ouvrirAjout() {
   erreur.value = ''
+  enEdition.value = null
+  plan.value = null
+  Object.assign(form, { brand: '', model: '', registration_number: '', notes: '' })
+  ajoutOuvert.value = true
+}
+
+function ouvrirEdition(vehicule) {
+  erreur.value = ''
+  enEdition.value = vehicule
+  plan.value = vehicule.seat_layout || null
+  Object.assign(form, {
+    brand: vehicule.brand,
+    model: vehicule.model,
+    registration_number: vehicule.registration_number,
+    notes: vehicule.notes || '',
+  })
   ajoutOuvert.value = true
 }
 
 async function ajouter() {
   erreur.value = ''
+  // Le plan composé dans l'éditeur fait foi : le gabarit devient « custom »
+  // et le nombre de places découle des cases vendables.
+  const vendables = (plan.value?.seats || []).filter((s) => s.state !== 'disabled')
+  if (!vendables.length) {
+    erreur.value = 'Le plan doit comporter au moins une place vendable.'
+    return
+  }
+  const charge = {
+    ...form,
+    vehicle_type: 'custom',
+    total_seats: vendables.length,
+    seat_layout: plan.value,
+  }
   try {
-    await vehiclesStore.createVehicle(form)
+    if (enEdition.value) {
+      await vehiclesStore.updateVehicle(enEdition.value.id, charge)
+    } else {
+      await vehiclesStore.createVehicle(charge)
+    }
     ajoutOuvert.value = false
-    Object.assign(form, { brand: '', model: '', registration_number: '', notes: '' })
   } catch (err) {
-    erreur.value = err.response?.data?.error || "L'ajout a échoué."
+    erreur.value = err.response?.data?.error || "L'enregistrement a échoué."
   }
 }
 

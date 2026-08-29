@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="mb-3 flex items-baseline justify-between gap-2">
-      <span class="lab">Touchez une place libre</span>
+      <span class="lab">{{ readOnly ? 'Plan de cabine' : 'Touchez les places à réserver' }}</span>
       <span class="text-xs text-encre-500">{{ libelleVehicule }}</span>
     </div>
 
@@ -36,11 +36,11 @@
           :key="place.number"
           type="button"
           class="size-11 rounded-controle border text-sm font-medium transition"
-          :class="[classesPlace(place.number), estApresAllee(place) ? 'ml-3' : '']"
+          :class="[classesPlace(place), estApresAllee(place) ? 'ml-3' : '']"
           :style="{ gridColumn: (place.col ?? 0) + 1 }"
-          :disabled="estOccupee(place.number)"
+          :disabled="estHorsService(place) || estOccupee(place.number)"
           :aria-label="libelleAccessible(place)"
-          :aria-pressed="selectedSeat === place.number"
+          :aria-pressed="estChoisie(place.number)"
           @click="choisir(place)"
         >
           <span class="num">{{ place.number }}</span>
@@ -53,10 +53,10 @@
         <i class="cle border-encre-300 bg-white"></i> Libre
       </span>
       <span class="flex items-center gap-1.5">
-        <i class="cle border-dashed border-encre-300 bg-encre-100"></i> Occupée
+        <i class="cle border-dashed border-encre-300 bg-encre-100"></i> Occupée ou hors service
       </span>
       <span class="flex items-center gap-1.5">
-        <i class="cle border-vetiver-600 bg-vetiver-600"></i> Votre place
+        <i class="cle border-vetiver-600 bg-vetiver-600"></i> Vos places
       </span>
     </div>
     <p class="num mt-2 text-center text-xs text-encre-500">
@@ -71,7 +71,8 @@ import { computed } from 'vue'
 const props = defineProps({
   layout: { type: Object, default: () => ({ rows: 6, columns: 4, seats: [] }) },
   seatStatusMap: { type: Object, default: () => ({}) },
-  selectedSeat: { type: [String, Number], default: null },
+  /** Places choisies. Un groupe qui voyage ensemble en réserve plusieurs. */
+  selectedSeats: { type: Array, default: () => [] },
   readOnly: { type: Boolean, default: false },
 })
 
@@ -115,6 +116,15 @@ function estApresAllee(place) {
   return (place.col ?? 0) >= indexAllee.value
 }
 
+function estChoisie(numero) {
+  return props.selectedSeats.includes(numero)
+}
+
+/** Une place hors service existe dans la cabine mais n'est pas vendue. */
+function estHorsService(place) {
+  return place.state === 'disabled'
+}
+
 function estOccupee(numero) {
   if (props.readOnly) return true
   const statut = props.seatStatusMap[numero]?.status
@@ -122,11 +132,11 @@ function estOccupee(numero) {
 }
 
 // Trois états seulement, contre quatre couleurs plus une animation.
-function classesPlace(numero) {
-  if (props.selectedSeat === numero) {
+function classesPlace(place) {
+  if (estChoisie(place.number)) {
     return 'border-vetiver-600 bg-vetiver-600 text-white font-semibold'
   }
-  if (estOccupee(numero)) {
+  if (estHorsService(place) || estOccupee(place.number)) {
     return 'border-dashed border-encre-300 bg-encre-100 text-encre-500 cursor-not-allowed'
   }
   return 'border-encre-300 bg-white text-encre-700 active:bg-vetiver-100'
@@ -146,12 +156,14 @@ function cotePlace(place) {
 }
 
 function libelleAccessible(place) {
+  if (estHorsService(place)) return `Place ${place.number}, hors service`
   if (estOccupee(place.number)) return `Place ${place.number}, occupée`
-  return `Place ${place.number}, libre, ${cotePlace(place)}`
+  const choisie = estChoisie(place.number) ? ', choisie' : ''
+  return `Place ${place.number}, libre, ${cotePlace(place)}${choisie}`
 }
 
 function choisir(place) {
-  if (props.readOnly || estOccupee(place.number)) return
+  if (props.readOnly || estHorsService(place) || estOccupee(place.number)) return
   emit('selectSeat', place.number, cotePlace(place))
 }
 </script>

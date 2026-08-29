@@ -11,7 +11,9 @@
       <div v-if="reservationConfirmee" class="p-3.5">
         <div class="carte overflow-hidden">
           <div class="border-b border-dashed border-encre-300 p-4">
-            <span class="pastille pastille-ok mb-3"><span class="point"></span> Place bloquée</span>
+            <span class="pastille pastille-ok mb-3"><span class="point"></span>
+              {{ reservationsConfirmees.length > 1 ? 'Places bloquées' : 'Place bloquée' }}
+            </span>
             <h2 class="text-lg">
               {{ reservationConfirmee.trip?.departure_city }} →
               {{ reservationConfirmee.trip?.arrival_city }}
@@ -20,8 +22,8 @@
               {{ reservationConfirmee.passenger_name }} · {{ reservationConfirmee.passenger_phone }}
             </p>
             <SplitBar
-              :paye="reservationConfirmee.deposit_amount"
-              :total="reservationConfirmee.deposit_amount + reservationConfirmee.remaining_amount"
+              :paye="acompteRegle"
+              :total="totalGroupe"
               class="mt-3.5"
               libelle-paye="Acompte réglé ·"
               libelle-restant="À préparer ·"
@@ -29,16 +31,28 @@
           </div>
 
           <div class="bg-encre-100 p-3.5">
-            <span class="lab">Place</span>
-            <span class="num block text-2xl font-semibold leading-none">
-              {{ String(reservationConfirmee.seat_number).padStart(2, '0') }}
+            <span class="lab mb-1.5">
+              {{ reservationsConfirmees.length > 1 ? 'Places et codes' : 'Place' }}
             </span>
-            <span class="num mt-1 block text-xs">{{ reservationConfirmee.booking_code }}</span>
+            <div class="flex flex-col gap-1.5">
+              <div
+                v-for="r in reservationsConfirmees"
+                :key="r.id"
+                class="flex items-baseline justify-between gap-3"
+              >
+                <span class="num text-xl font-semibold leading-none">
+                  {{ String(r.seat_number).padStart(2, '0') }}
+                </span>
+                <span class="num text-xs">{{ r.booking_code }}</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="mt-4 flex flex-col gap-2">
-          <router-link to="/my-bookings" class="btn-primaire btn-large">Voir mon billet</router-link>
+          <router-link to="/my-bookings" class="btn-primaire btn-large">
+            {{ reservationsConfirmees.length > 1 ? 'Voir mes billets' : 'Voir mon billet' }}
+          </router-link>
           <router-link to="/search" class="btn-secondaire btn-large">
             Chercher un autre départ
           </router-link>
@@ -53,7 +67,10 @@
           <div class="num text-[2.125rem] font-semibold leading-none tracking-tight">
             {{ formatPrix(acompte) }}
           </div>
-          <p class="mt-1 text-xs text-encre-500">ariary · 30 % du billet</p>
+          <p class="mt-1 text-xs text-encre-500">
+            ariary · 30 % de {{ nbPlaces }} billet<template v-if="nbPlaces > 1">s
+            à {{ formatPrix(prixUnitaire) }} Ar</template>
+          </p>
         </div>
 
         <SplitBar
@@ -185,8 +202,15 @@ const OPERATEURS = [
   { code: 'airtel_money', nom: 'Airtel Money', operateur: 'Airtel Madagascar' },
 ]
 
-const numeroPlace = ref(route.query.seat || '1')
+// `seats` porte le groupe ; `seat` reste accepte pour les liens existants.
+const placesChoisies = ref(
+  String(route.query.seats || route.query.seat || '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean),
+)
 const reservationConfirmee = ref(null)
+const reservationsConfirmees = ref([])
 const message = ref('')
 const erreurs = reactive({ passengerName: '', passengerPhone: '' })
 
@@ -204,17 +228,35 @@ onMounted(async () => {
 })
 
 const trip = computed(() => tripsStore.currentTrip)
-const prixTotal = computed(() => trip.value?.price_per_seat || 0)
-const acompte = computed(() => trip.value?.deposit_price || prixTotal.value * 0.3)
+const nbPlaces = computed(() => placesChoisies.value.length || 1)
+
+// Le récapitulatif porte sur tout le groupe, pas sur le premier billet.
+const acompteRegle = computed(() =>
+  reservationsConfirmees.value.reduce((t, r) => t + Number(r.deposit_amount || 0), 0),
+)
+const totalGroupe = computed(() =>
+  reservationsConfirmees.value.reduce(
+    (t, r) => t + Number(r.deposit_amount || 0) + Number(r.remaining_amount || 0),
+    0,
+  ),
+)
+const prixUnitaire = computed(() => trip.value?.price_per_seat || 0)
+const prixTotal = computed(() => prixUnitaire.value * nbPlaces.value)
+const acompteUnitaire = computed(() => trip.value?.deposit_price || prixUnitaire.value * 0.3)
+const acompte = computed(() => acompteUnitaire.value * nbPlaces.value)
 
 const nomOperateur = computed(
   () => OPERATEURS.find((o) => o.code === form.paymentMethod)?.nom || 'Mobile Money',
 )
 
 const sousTitre = computed(() => {
+  if (reservationsConfirmees.value.length > 1) {
+    return `${reservationsConfirmees.value.length} billets`
+  }
   if (reservationConfirmee.value) return `Code ${reservationConfirmee.value.booking_code}`
   if (!trip.value) return ''
-  return `Place ${numeroPlace.value} · ${trip.value.departure_city} → ${trip.value.arrival_city}`
+  const mot = nbPlaces.value > 1 ? 'Places' : 'Place'
+  return `${mot} ${placesChoisies.value.join(', ')} · ${trip.value.departure_city} → ${trip.value.arrival_city}`
 })
 
 function valider() {
@@ -229,7 +271,8 @@ async function payer() {
   if (!valider()) return
   try {
     const data = await bookingsStore.createBooking(route.params.id, {
-      seatNumber: numeroPlace.value,
+      seatNumbers: placesChoisies.value,
+      seatNumber: placesChoisies.value[0],
       passengerName: form.passengerName,
       passengerPhone: form.passengerPhone,
       passengerCin: form.passengerCin,
@@ -237,6 +280,7 @@ async function payer() {
       payNow: true,
     })
     reservationConfirmee.value = data.reservation
+    reservationsConfirmees.value = data.reservations || [data.reservation]
   } catch (err) {
     // L'erreur s'affiche dans l'application plutôt que dans une alerte native
     // bloquante.
