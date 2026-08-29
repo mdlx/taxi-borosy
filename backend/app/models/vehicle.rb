@@ -70,6 +70,20 @@ class Vehicle < ApplicationRecord
     end
   end
 
+  # Le plan de cabine porte les numéros de place déjà vendus : tant que des
+  # billets courent, y toucher les rendrait faux. Un départ terminé ou annulé,
+  # lui, ne bloque plus rien.
+  def reservations_en_cours
+    Reservation.joins(:trip)
+               .where(trips: { vehicle_id: id })
+               .where.not(status: "cancelled")
+               .where.not(trips: { status: %w[completed cancelled] })
+  end
+
+  def modifiable?
+    reservations_en_cours.none?
+  end
+
   # Remplit la grille rangée par rangée, en sautant la place du chauffeur.
   # `aisle_after` vaut nil : sans couloir, les colonnes extrêmes donnent sur
   # une fenêtre et les colonnes centrales sont au milieu de la banquette.

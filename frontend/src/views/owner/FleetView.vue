@@ -37,11 +37,28 @@
           </p>
           <p v-else class="mt-1 text-xs text-encre-500">Non programmé</p>
 
+          <!-- Le plan de cabine porte les numéros de place vendus : tant que
+               des billets courent, la fiche est en lecture seule. -->
+          <p v-if="!v.editable" class="mt-1 text-xs text-ocre-600">
+            {{ v.active_reservations_count }} billet{{ v.active_reservations_count > 1 ? 's' : '' }}
+            en cours · fiche verrouillée
+          </p>
+
           <div class="mt-2.5 flex gap-2">
-            <button type="button" class="btn-secondaire" @click="ouvrirEdition(v)">
+            <button
+              type="button"
+              class="btn-secondaire"
+              :disabled="!v.editable"
+              @click="ouvrirEdition(v)"
+            >
               Modifier
             </button>
-            <button type="button" class="btn-discret text-brique-600" @click="demanderSuppression(v)">
+            <button
+              type="button"
+              class="btn-discret text-brique-600"
+              :disabled="!v.editable"
+              @click="demanderSuppression(v)"
+            >
               Retirer
             </button>
           </div>
@@ -107,6 +124,15 @@
         </ion-footer>
       </ion-modal>
 
+      <ion-toast
+        :is-open="!!message"
+        :message="message"
+        color="danger"
+        :duration="5000"
+        position="top"
+        @did-dismiss="message = ''"
+      />
+
       <ion-alert
         :is-open="!!aSupprimer"
         header="Retirer ce véhicule ?"
@@ -128,6 +154,7 @@ import {
   IonIcon,
   IonModal,
   IonAlert,
+  IonToast,
   IonSpinner,
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
@@ -145,6 +172,7 @@ const enEdition = ref(null)
 const plan = ref(null)
 const aSupprimer = ref(null)
 const erreur = ref('')
+const message = ref('')
 
 const form = reactive({
   brand: '',
@@ -203,6 +231,9 @@ function ouvrirAjout() {
 }
 
 function ouvrirEdition(vehicule) {
+  // Garde-fou : le serveur refuse de toute façon, autant ne pas ouvrir une
+  // fiche qui ne pourra pas être enregistrée.
+  if (vehicule.editable === false) return
   erreur.value = ''
   enEdition.value = vehicule
   plan.value = vehicule.seat_layout || null
@@ -252,7 +283,12 @@ const boutonsSuppression = computed(() => [
     text: 'Retirer',
     role: 'destructive',
     handler: async () => {
-      if (aSupprimer.value) await vehiclesStore.deleteVehicle(aSupprimer.value.id)
+      if (!aSupprimer.value) return
+      try {
+        await vehiclesStore.deleteVehicle(aSupprimer.value.id)
+      } catch (err) {
+        message.value = err.response?.data?.error || 'Le retrait a échoué.'
+      }
     },
   },
 ])

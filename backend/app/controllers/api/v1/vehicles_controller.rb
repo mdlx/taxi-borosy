@@ -47,6 +47,8 @@ module Api
       def update
         vehicle = Vehicle.find(params[:id])
         if current_user.manager? || vehicle.owner_id == current_user.id
+          return if bloquer_si_reservations(vehicle, "modifié")
+
           if vehicle.update(vehicle_params)
             render json: serialize_vehicle(vehicle, detailed: true)
           else
@@ -62,6 +64,8 @@ module Api
       def destroy
         vehicle = Vehicle.find(params[:id])
         if current_user.manager? || vehicle.owner_id == current_user.id
+          return if bloquer_si_reservations(vehicle, "retiré")
+
           vehicle.destroy
           render json: { message: "Véhicule supprimé avec succès" }
         else
@@ -77,6 +81,23 @@ module Api
       end
 
       private
+
+      # Un véhicule dont des billets courent ne se modifie plus : le plan de
+      # cabine porte les numéros de place vendus. Il ne se retire pas
+      # davantage — la suppression emporterait ses départs et leurs billets.
+      def bloquer_si_reservations(vehicle, verbe)
+        en_cours = vehicle.reservations_en_cours
+        nombre = en_cours.count
+        return false if nombre.zero?
+
+        departs = en_cours.distinct.count(:trip_id)
+        render json: {
+          error: "#{vehicle.brand} #{vehicle.model} porte #{nombre} réservation#{'s' if nombre > 1} " \
+                 "en cours sur #{departs} départ#{'s' if departs > 1} : il ne peut pas être #{verbe}. " \
+                 "Annulez ces billets ou attendez que les départs soient terminés."
+        }, status: :unprocessable_entity
+        true
+      end
 
       def vehicle_params
         params.require(:vehicle).permit(:registration_number, :brand, :model, :vehicle_type, :total_seats, :status, :notes, seat_layout: {})
@@ -99,6 +120,10 @@ module Api
           }
         }
         data[:seat_layout] = vehicle.seat_layout if detailed || vehicle.seat_layout.present?
+        # L'interface a besoin de savoir pourquoi la fiche est verrouillée,
+        # pas seulement qu'elle l'est.
+        data[:active_reservations_count] = vehicle.reservations_en_cours.count
+        data[:editable] = data[:active_reservations_count].zero?
         data
       end
     end
