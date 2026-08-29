@@ -38,6 +38,26 @@
       </div>
     </div>
 
+    <!-- Le couloir est l'exception : Sprinter et Crafter chargent quatre
+         places de front. -->
+    <button
+      type="button"
+      class="mb-3 flex w-full items-center justify-between gap-3 rounded-controle border border-encre-200 px-3 py-2 text-left"
+      role="switch"
+      :aria-checked="allee"
+      @click="allee = !allee"
+    >
+      <span class="min-w-0 flex-1">
+        <b class="block text-sm font-medium text-encre-950">Couloir central</b>
+        <span class="block text-xs text-encre-500">
+          {{ allee ? `Écart avant la colonne ${indexAllee + 1}` : 'Places jointives sur toute la largeur' }}
+        </span>
+      </span>
+      <span class="bascule" :class="allee ? 'bascule-active' : ''" aria-hidden="true">
+        <i></i>
+      </span>
+    </button>
+
     <p class="mb-2.5 text-xs text-encre-500">
       Touchez une case pour changer son état :
       <b class="text-encre-950">vendable</b> → <b class="text-encre-950">hors service</b> →
@@ -101,10 +121,13 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
+// Quatre places de front, sans couloir : c'est la configuration réelle des
+// Sprinter et Crafter en service sur les lignes nationales. 19 places =
+// 5 rangées × 4 colonnes moins le poste de conduite.
 const PRESETS = [
-  { cle: 'suv_7', places: 7, rangees: 3, colonnes: 3 },
-  { cle: 'minibus_16', places: 16, rangees: 5, colonnes: 4 },
-  { cle: 'sprinter_19', places: 19, rangees: 6, colonnes: 4 },
+  { cle: 'suv_7', places: 7, rangees: 3, colonnes: 3, allee: false },
+  { cle: 'minibus_16', places: 16, rangees: 5, colonnes: 4, allee: false },
+  { cle: 'sprinter_19', places: 19, rangees: 5, colonnes: 4, allee: false },
 ]
 
 const CONDUCTEUR = { row: 0, col: 0 }
@@ -124,6 +147,8 @@ function dimensions(plan) {
 const dim = dimensions(props.modelValue)
 const rangees = ref(dim.r)
 const colonnes = ref(dim.c)
+/** Un plan sans `aisle_after` n'a pas de couloir : c'est le cas par défaut. */
+const allee = ref(Number.isInteger(props.modelValue?.aisle_after))
 
 /** État par case : 'vendable' | 'hors_service' | 'absente'. */
 const etats = ref(new Map())
@@ -155,9 +180,9 @@ function etat(r, c) {
 }
 
 // L'allée sépare les deux moitiés, comme dans le plan côté voyageur.
-const indexAllee = computed(() => Math.ceil(colonnes.value / 2))
+const indexAllee = computed(() => (allee.value ? Math.ceil(colonnes.value / 2) : null))
 function decalage(c) {
-  return c >= indexAllee.value
+  return indexAllee.value !== null && c >= indexAllee.value
 }
 
 /** Référence lisible : rangée en lettre, colonne en chiffre (A1, B3…). */
@@ -201,6 +226,7 @@ const presetActif = computed(
 function appliquerPreset(preset, emettre = true) {
   rangees.value = preset.rangees
   colonnes.value = preset.colonnes
+  allee.value = preset.allee === true
   const carte = new Map()
   let restantes = preset.places
   for (let r = 0; r < preset.rangees && restantes > 0; r += 1) {
@@ -243,7 +269,7 @@ function construirePlan() {
         col: c,
         state: e === 'hors_service' ? 'disabled' : 'active',
         // Le côté est déduit de la position, et sert au libellé côté voyageur.
-        label: `Place ${numero} (${c === 0 || c === colonnes.value - 1 ? 'Fenêtre' : 'Allée'})`,
+        label: `Place ${numero} (${cote(c)})`,
       })
     }
   }
@@ -251,16 +277,23 @@ function construirePlan() {
     rows: rangees.value,
     columns: colonnes.value,
     type: 'custom',
+    aisle_after: indexAllee.value,
     seats,
     driver: { ...CONDUCTEUR, label: 'Chauffeur' },
   }
+}
+
+/** Sans couloir, une place centrale est « au milieu », pas « côté allée ». */
+function cote(c) {
+  if (c === 0 || c === colonnes.value - 1) return 'Fenêtre'
+  return indexAllee.value === null ? 'Milieu' : 'Allée'
 }
 
 function emettre_plan() {
   emit('update:modelValue', construirePlan())
 }
 
-watch([etats, rangees, colonnes], emettre_plan, { deep: true, immediate: true })
+watch([etats, rangees, colonnes, allee], emettre_plan, { deep: true, immediate: true })
 </script>
 
 <style scoped>
@@ -278,6 +311,31 @@ watch([etats, rangees, colonnes], emettre_plan, { deep: true, immediate: true })
 }
 .pas:disabled {
   opacity: 0.4;
+}
+.bascule {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-encre-200, #d6dcd7);
+  transition: background 0.15s ease;
+}
+.bascule i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform 0.15s ease;
+}
+.bascule-active {
+  background: var(--color-vetiver-600, #0e5b4a);
+}
+.bascule-active i {
+  transform: translateX(18px);
 }
 .cle {
   display: block;

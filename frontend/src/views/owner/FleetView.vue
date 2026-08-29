@@ -51,12 +51,12 @@
       <!-- Ajout et modification : le plan de cabine se compose case par case. -->
       <ion-modal
         :is-open="ajoutOuvert"
-        :initial-breakpoint="0.9"
-        :breakpoints="[0, 0.9]"
+        :initial-breakpoint="1"
+        :breakpoints="[0, 1]"
         @did-dismiss="ajoutOuvert = false"
       >
         <ion-content>
-          <form class="p-4" @submit.prevent="ajouter">
+          <form id="fiche-vehicule" class="p-4" @submit.prevent="ajouter">
             <h2 class="mb-4 text-lg">{{ enEdition ? `Modifier le ${form.model || 'véhicule'}` : 'Ajouter un véhicule' }}</h2>
 
             <div class="flex flex-col gap-3.5">
@@ -84,18 +84,27 @@
               <SeatLayoutEditor v-model="plan" />
 
               <p v-if="erreur" class="erreur">{{ erreur }}</p>
-
-              <div class="mt-1 flex gap-2">
-                <button type="button" class="btn-secondaire flex-1" @click="ajoutOuvert = false">
-                  Annuler
-                </button>
-                <button type="submit" class="btn-primaire flex-1" :disabled="vehiclesStore.loading">
-                  Enregistrer
-                </button>
-              </div>
             </div>
           </form>
         </ion-content>
+
+        <!-- Le plan de cabine allonge le formulaire : sans pied fixe,
+             « Enregistrer » se retrouve sous la ligne de flottaison. -->
+        <ion-footer class="ion-no-border border-t border-encre-300 bg-white">
+          <div class="flex gap-2 px-4 py-3">
+            <button type="button" class="btn-secondaire flex-1" @click="ajoutOuvert = false">
+              Annuler
+            </button>
+            <button
+              type="submit"
+              form="fiche-vehicule"
+              class="btn-primaire flex-1"
+              :disabled="vehiclesStore.loading"
+            >
+              {{ vehiclesStore.loading ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </div>
+        </ion-footer>
       </ion-modal>
 
       <ion-alert
@@ -114,6 +123,7 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import {
   IonPage,
   IonContent,
+  IonFooter,
   IonButton,
   IonIcon,
   IonModal,

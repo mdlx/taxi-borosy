@@ -60,7 +60,7 @@
       </span>
     </div>
     <p class="num mt-2 text-center text-xs text-encre-500">
-      ← fenêtre · allée · fenêtre →
+      {{ indexAllee !== null ? '← fenêtre · allée · fenêtre →' : '← fenêtre · milieu · fenêtre →' }}
     </p>
   </div>
 </template>
@@ -93,16 +93,21 @@ const rangees = computed(() => {
   return Array.from({ length: max + 1 }, (_, i) => i)
 })
 
-/** Colonnes réelles du gabarit, allée insérée au milieu. */
+/** Colonnes réelles du gabarit, déduites des places elles-mêmes. */
 const nbColonnes = computed(() => {
   if (!places.value.length) return 4
   return Math.max(...places.value.map((s) => (s.col ?? 0) + 1), 1)
 })
 
-/** L'allée sépare les deux moitiés de la cabine : elle se matérialise par un
-    écart, pas par une colonne fantôme — sinon la banquette arrière, qui la
+/** Le couloir est déclaré par le plan (`aisle_after` = index de la colonne
+    devant laquelle il s'ouvre), et non déduit du nombre de colonnes : un
+    Sprinter tient quatre places de front, sans couloir. Il se matérialise par
+    un écart, pas par une colonne fantôme — sinon la banquette arrière, qui la
     franchit, désaligne toutes les autres rangées. */
-const indexAllee = computed(() => Math.ceil(nbColonnes.value / 2))
+const indexAllee = computed(() => {
+  const valeur = props.layout?.aisle_after
+  return Number.isInteger(valeur) ? valeur : null
+})
 
 function placesDeRangee(rangee) {
   return places.value
@@ -113,7 +118,7 @@ function placesDeRangee(rangee) {
 function estApresAllee(place) {
   // Toutes les colonnes au-delà de l'allée se décalent : n'en décaler qu'une
   // creuserait l'allée mais resserrerait la colonne suivante.
-  return (place.col ?? 0) >= indexAllee.value
+  return indexAllee.value !== null && (place.col ?? 0) >= indexAllee.value
 }
 
 function estChoisie(numero) {
@@ -151,8 +156,10 @@ function cotePlace(place) {
   if (label.includes('allée') || label.includes('allee') || label.includes('couloir')) {
     return 'côté allée'
   }
+  if (label.includes('milieu')) return 'au milieu'
   const col = place.col ?? 0
-  return col === 0 || col === nbColonnes.value - 1 ? 'côté fenêtre' : 'côté allée'
+  if (col === 0 || col === nbColonnes.value - 1) return 'côté fenêtre'
+  return indexAllee.value !== null ? 'côté allée' : 'au milieu'
 }
 
 function libelleAccessible(place) {
@@ -169,9 +176,6 @@ function choisir(place) {
 </script>
 
 <style scoped>
-.allee {
-  align-self: stretch;
-}
 .cle {
   display: block;
   width: 0.8125rem;

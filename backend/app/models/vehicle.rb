@@ -16,31 +16,15 @@ class Vehicle < ApplicationRecord
   def self.default_layout_for(type)
     case type
     when "sprinter_19"
+      # Sprinter et Crafter : quatre places de front, sans couloir central.
+      # Le chauffeur occupe (0,0) ; la rangée avant porte donc trois places,
+      # les quatre rangées suivantes en portent quatre : 3 + 16 = 19.
       {
-        rows: 6,
+        rows: 5,
         columns: 4,
         type: "sprinter_19",
-        seats: [
-          { number: "1", row: 0, col: 2, label: "Place 1 (Avant)" },
-          { number: "2", row: 0, col: 3, label: "Place 2 (Avant Fenêtre)" },
-          { number: "3", row: 1, col: 0, label: "Place 3 (Fenêtre G)" },
-          { number: "4", row: 1, col: 2, label: "Place 4 (Milieu)" },
-          { number: "5", row: 1, col: 3, label: "Place 5 (Fenêtre D)" },
-          { number: "6", row: 2, col: 0, label: "Place 6 (Fenêtre G)" },
-          { number: "7", row: 2, col: 2, label: "Place 7 (Milieu)" },
-          { number: "8", row: 2, col: 3, label: "Place 8 (Fenêtre D)" },
-          { number: "9", row: 3, col: 0, label: "Place 9 (Fenêtre G)" },
-          { number: "10", row: 3, col: 2, label: "Place 10 (Milieu)" },
-          { number: "11", row: 3, col: 3, label: "Place 11 (Fenêtre D)" },
-          { number: "12", row: 4, col: 0, label: "Place 12 (Fenêtre G)" },
-          { number: "13", row: 4, col: 2, label: "Place 13 (Milieu)" },
-          { number: "14", row: 4, col: 3, label: "Place 14 (Fenêtre D)" },
-          { number: "15", row: 5, col: 0, label: "Place 15 (Fond G)" },
-          { number: "16", row: 5, col: 1, label: "Place 16 (Fond G-M)" },
-          { number: "17", row: 5, col: 2, label: "Place 17 (Fond Milieu)" },
-          { number: "18", row: 5, col: 3, label: "Place 18 (Fond D-M)" },
-          { number: "19", row: 5, col: 4, label: "Place 19 (Fond D)" }
-        ],
+        aisle_after: nil,
+        seats: sequential_seats(rows: 5, columns: 4, count: 19),
         driver: { row: 0, col: 0, label: "Chauffeur" }
       }
     when "minibus_16"
@@ -48,6 +32,7 @@ class Vehicle < ApplicationRecord
         rows: 5,
         columns: 4,
         type: "minibus_16",
+        aisle_after: nil,
         seats: (1..16).map do |i|
           row = ((i - 1) / 3) + 1
           col = (i - 1) % 3
@@ -61,6 +46,7 @@ class Vehicle < ApplicationRecord
         rows: 3,
         columns: 3,
         type: "suv_7",
+        aisle_after: nil,
         seats: [
           { number: "1", row: 0, col: 2, label: "Avant Passager" },
           { number: "2", row: 1, col: 0, label: "Rang 2 Gauche" },
@@ -77,10 +63,32 @@ class Vehicle < ApplicationRecord
         rows: 4,
         columns: 4,
         type: "custom",
+        aisle_after: nil,
         seats: (1..total_seats).map { |i| { number: i.to_s, row: (i-1)/4, col: (i-1)%4, label: "Place #{i}" } },
         driver: { row: 0, col: 0, label: "Chauffeur" }
       }
     end
+  end
+
+  # Remplit la grille rangée par rangée, en sautant la place du chauffeur.
+  # `aisle_after` vaut nil : sans couloir, les colonnes extrêmes donnent sur
+  # une fenêtre et les colonnes centrales sont au milieu de la banquette.
+  def self.sequential_seats(rows:, columns:, count:, driver: { row: 0, col: 0 })
+    seats = []
+    numero = 0
+
+    rows.times do |row|
+      columns.times do |col|
+        next if row == driver[:row] && col == driver[:col]
+        next if numero >= count
+
+        numero += 1
+        cote = (col.zero? || col == columns - 1) ? "Fenêtre" : "Milieu"
+        seats << { number: numero.to_s, row: row, col: col, label: "Place #{numero} (#{cote})" }
+      end
+    end
+
+    seats
   end
 
   private
