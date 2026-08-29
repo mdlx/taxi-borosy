@@ -1,38 +1,253 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Taxi-Borosy — système de design
+   Signalétique routière : un seul accent, des chiffres alignés, pas de décor.
+   ========================================================================== */
+
+@theme {
+  /* --- Neutres, biaisés vert (plaque émaillée) --- */
+  --color-encre-950: #101a17;
+  --color-encre-700: #3a4744;
+  --color-encre-500: #6b7873;
+  --color-encre-300: #b9c3bd;
+  --color-encre-200: #d6dcd7;
+  --color-encre-100: #e7ebe6;
+  --color-encre-50: #f1f3ef;
+
+  /* --- Accent : actions primaires, états payé / confirmé, sélection --- */
+  --color-vetiver-700: #0a4839;
+  --color-vetiver-600: #0e5b4a;
+  --color-vetiver-100: #dde9e4;
+
+  /* --- Ocre : une seule signification, « argent restant dû » --- */
+  --color-ocre-600: #8a6318;
+  --color-ocre-100: #efe6d2;
+
+  /* --- Brique : erreur, annulation --- */
+  --color-brique-600: #9c3526;
+  --color-brique-100: #f3dfdb;
+
+  /* --- Typographie : trois rôles, deux graisses --- */
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* --- Deux rayons, pas sept --- */
+  --radius-controle: 5px;
+  --radius-carte: 8px;
+
+  /* --- Une seule ombre, réservée à ce qui flotte --- */
+  --shadow-flottant: 0 -8px 24px -18px rgb(16 26 23 / 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   Variables Ionic : les composants natifs héritent des mêmes valeurs.
+   -------------------------------------------------------------------------- */
+:root {
+  --ion-color-primary: #0e5b4a;
+  --ion-color-primary-rgb: 14, 91, 74;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #0a4839;
+  --ion-color-primary-tint: #276c5c;
+
+  --ion-color-danger: #9c3526;
+  --ion-color-danger-rgb: 156, 53, 38;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-shade: #892f21;
+  --ion-color-danger-tint: #a6493c;
+
+  --ion-color-warning: #8a6318;
+  --ion-color-warning-rgb: 138, 99, 24;
+  --ion-color-warning-contrast: #ffffff;
+
+  --ion-background-color: #f1f3ef;
+  --ion-background-color-rgb: 241, 243, 239;
+  --ion-text-color: #101a17;
+  --ion-text-color-rgb: 16, 26, 23;
+
+  --ion-toolbar-background: #ffffff;
+  --ion-toolbar-border-color: #d6dcd7;
+  --ion-item-background: #ffffff;
+  --ion-border-color: #d6dcd7;
+
+  --ion-font-family: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+
+  /* Hauteurs de chrome : un en-tête compact, pas 197 px de bandeaux */
+  --ion-safe-area-top: env(safe-area-inset-top);
+  --ion-safe-area-bottom: env(safe-area-inset-bottom);
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased min-h-screen font-sans;
+    @apply bg-encre-50 text-encre-950 font-sans antialiased;
+  }
+
+  /* Plancher absolu à 12 px : l'app se lit debout, en plein soleil. */
+  small,
+  .text-xs {
+    font-size: 0.75rem;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold tracking-tight;
+    text-wrap: balance;
+  }
+
+  /* Les chiffres s'alignent : prix, heures, sièges, codes, immatriculations. */
+  .num {
+    @apply font-mono tabular-nums tracking-tight;
   }
 }
 
-/* Custom scrollbar and animations */
+@layer components {
+  /* --- Étiquette de section --- */
+  .lab {
+    @apply block text-[0.6875rem] font-semibold uppercase tracking-[0.09em] text-encre-500;
+  }
+
+  /* --- Boutons : trois variantes, un seul plein par écran --- */
+  .btn,
+  .btn-primaire,
+  .btn-secondaire,
+  .btn-discret {
+    @apply inline-flex items-center justify-center gap-2 rounded-controle
+           px-4 py-2.5 text-sm font-semibold transition
+           disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-primaire {
+    @apply bg-vetiver-600 text-white hover:bg-vetiver-700 active:bg-vetiver-700;
+  }
+  .btn-secondaire {
+    @apply border border-encre-300 bg-white text-encre-950 hover:bg-encre-100;
+  }
+  .btn-discret {
+    @apply px-2 text-encre-500 hover:text-encre-950;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-large {
+    @apply w-full py-3 text-[0.9375rem];
+  }
+
+  /* --- Surfaces --- */
+  .carte {
+    @apply rounded-carte border border-encre-200 bg-white;
+  }
+  .liste {
+    @apply overflow-hidden rounded-carte border border-encre-200 bg-white;
+  }
+  .liste > * + * {
+    @apply border-t border-encre-200;
+  }
+
+  /* --- Champs --- */
+  .champ {
+    @apply w-full rounded-controle border border-encre-300 bg-white
+           px-3 py-2.5 text-sm text-encre-950
+           placeholder:text-encre-500
+           focus:border-vetiver-600 focus:outline-none
+           focus:ring-[3px] focus:ring-vetiver-100;
+  }
+  .champ-erreur {
+    @apply border-brique-600 focus:border-brique-600 focus:ring-brique-100;
+  }
+  .aide {
+    @apply mt-1.5 text-xs text-encre-500;
+  }
+  .erreur {
+    @apply mt-1.5 text-xs font-medium text-brique-600;
+  }
+
+  /* --- Pastilles d'état : la forme porte l'information, pas la couleur seule --- */
+  .pastille {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-controle
+           bg-encre-100 px-2 py-1 text-[0.6875rem] font-semibold
+           uppercase tracking-[0.05em] text-encre-700;
+  }
+  .pastille-ok {
+    @apply bg-vetiver-100 text-vetiver-600;
+  }
+  .pastille-du {
+    @apply bg-ocre-100 text-ocre-600;
+  }
+  .pastille-alerte {
+    @apply bg-brique-100 text-brique-600;
+  }
+  .point {
+    @apply size-1.5 shrink-0 rounded-full bg-current;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Ionic : ajustements de gabarit
+   -------------------------------------------------------------------------- */
+ion-toolbar {
+  --min-height: 48px;
+  --padding-start: 0.875rem;
+  --padding-end: 0.875rem;
+  --border-width: 0 0 1px 0 !important;
+}
+
+ion-tab-bar {
+  --background: #ffffff;
+  --border: 1px solid var(--color-encre-200, #d6dcd7);
+  height: 54px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+ion-tab-button {
+  --color: #6b7873;
+  --color-selected: #0e5b4a;
+  font-family: var(--ion-font-family);
+}
+
+ion-tab-button ion-label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+ion-tab-button.tab-selected ion-label {
+  font-weight: 600;
+}
+
+ion-content {
+  --background: #f1f3ef;
+}
+
+ion-modal {
+  --border-radius: 14px 14px 0 0;
+  --box-shadow: var(--shadow-flottant, 0 -8px 24px -18px rgb(16 26 23 / 0.5));
+}
+
+/* Le mouvement sert une transition d'état réelle, jamais la décoration. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Barre de défilement discrète, alignée sur les neutres. */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d6dcd7;
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Glassmorphism helpers */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.seat-grid {
-  display: grid;
-  gap: 0.5rem;
+  background: #b9c3bd;
 }

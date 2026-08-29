@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from '@ionic/vue-router'
 import { useAuthStore } from '../stores/auth'
 
 // Auth
@@ -29,19 +29,19 @@ const routes = [
   { path: '/login', name: 'login', component: LoginView },
   { path: '/register', name: 'register', component: RegisterView },
 
-  // Passenger Routes
+  // Voyageur
   { path: '/search', name: 'search', component: SearchTripsView },
   { path: '/trip/:id/seats', name: 'select-seat', component: SelectSeatView },
   { path: '/trip/:id/checkout', name: 'checkout', component: CheckoutView },
   { path: '/my-bookings', name: 'my-bookings', component: MyBookingsView },
   { path: '/track-parcel', name: 'track-parcel', component: TrackParcelView },
 
-  // Owner Routes
+  // Propriétaire de véhicule
   { path: '/owner/fleet', name: 'owner-fleet', component: FleetView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
   { path: '/owner/trips', name: 'owner-trips', component: OwnerTripsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
   { path: '/owner/stats', name: 'owner-stats', component: OwnerStatsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
 
-  // Manager Routes
+  // Chef de gare
   { path: '/manager/dashboard', name: 'manager-dashboard', component: DashboardView, meta: { requiresAuth: true, role: 'manager' } },
   { path: '/manager/schedule', name: 'manager-schedule', component: ScheduleTripView, meta: { requiresAuth: true, role: 'manager' } },
   { path: '/manager/trip-board', name: 'manager-trip-board', component: TripBoardView, meta: { requiresAuth: true, role: 'manager' } },
@@ -54,14 +54,28 @@ const router = createRouter({
   routes,
 })
 
+/** Écran d'accueil de chaque rôle, vers lequel on renvoie un accès refusé. */
+const accueilParRole = {
+  manager: '/manager/dashboard',
+  vehicle_owner: '/owner/fleet',
+  passenger: '/search',
+}
+
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    next('/login')
-  } else {
-    next()
+    return next('/login')
   }
+
+  // Les routes déclaraient `meta.role` sans que personne ne le lise : un
+  // voyageur connecté atteignait le manifeste et le guichet colis. L'API
+  // refusait bien les actions (403), mais l'écran s'affichait, vide.
+  if (to.meta.role && authStore.userRole !== to.meta.role) {
+    return next(accueilParRole[authStore.userRole] || '/search')
+  }
+
+  next()
 })
 
 export default router

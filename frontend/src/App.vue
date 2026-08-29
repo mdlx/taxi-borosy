@@ -1,63 +1,95 @@
 <template>
-  <div class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-amber-500 selection:text-white">
-    <!-- Quick Demo Profile Switcher -->
-    <DemoSwitcher />
+  <ion-app>
+    <ion-tabs>
+      <ion-router-outlet />
 
-    <!-- Navigation Header -->
-    <Navbar />
-
-    <!-- Main View Container -->
-    <main class="flex-1 pb-16">
-      <router-view v-slot="{ Component }">
-        <transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </transition>
-      </router-view>
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-      <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <span class="font-black text-slate-800 text-sm">Taxi-Borosy</span>
-          <span>• Plateforme de transport interurbain & fret Madagascar</span>
-        </div>
-        <p class="text-slate-400">
-          Système d'acompte 30% obligatoire • Réservation de places en temps réel
-        </p>
-      </div>
-    </footer>
-  </div>
+      <!-- Barre d'onglets basse : permanente, atteignable au pouce, 4 entrées
+           au maximum. Masquée sur les écrans d'accès. -->
+      <ion-tab-bar v-if="afficherOnglets" slot="bottom">
+        <ion-tab-button
+          v-for="onglet in onglets"
+          :key="onglet.chemin"
+          :tab="onglet.chemin"
+          :href="onglet.chemin"
+          :selected="estActif(onglet.chemin)"
+        >
+          <ion-icon :icon="onglet.icone" aria-hidden="true" />
+          <ion-label>{{ onglet.libelle }}</ion-label>
+        </ion-tab-button>
+      </ion-tab-bar>
+    </ion-tabs>
+  </ion-app>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
-import DemoSwitcher from './components/DemoSwitcher.vue'
-import Navbar from './components/Navbar.vue'
+import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import {
+  IonApp,
+  IonTabs,
+  IonTabBar,
+  IonTabButton,
+  IonRouterOutlet,
+  IonIcon,
+  IonLabel,
+} from '@ionic/vue'
+import {
+  busOutline,
+  ticketOutline,
+  cubeOutline,
+  personCircleOutline,
+  carOutline,
+  listOutline,
+  statsChartOutline,
+  addCircleOutline,
+  speedometerOutline,
+} from 'ionicons/icons'
 import { useAuthStore } from './stores/auth'
 
 const authStore = useAuthStore()
+const route = useRoute()
+
+const ONGLETS_VOYAGEUR = [
+  { chemin: '/search', libelle: 'Départs', icone: busOutline },
+  { chemin: '/my-bookings', libelle: 'Billets', icone: ticketOutline },
+  { chemin: '/track-parcel', libelle: 'Colis', icone: cubeOutline },
+  { chemin: '/login', libelle: 'Compte', icone: personCircleOutline },
+]
+
+const ONGLETS_PROPRIETAIRE = [
+  { chemin: '/owner/fleet', libelle: 'Flotte', icone: carOutline },
+  { chemin: '/owner/trips', libelle: 'Départs', icone: listOutline },
+  { chemin: '/owner/stats', libelle: 'Recettes', icone: statsChartOutline },
+]
+
+const ONGLETS_GARE = [
+  { chemin: '/manager/dashboard', libelle: 'Journée', icone: speedometerOutline },
+  { chemin: '/manager/trip-board', libelle: 'Départs', icone: listOutline },
+  { chemin: '/manager/parcels', libelle: 'Colis', icone: cubeOutline },
+  { chemin: '/manager/schedule', libelle: 'Programmer', icone: addCircleOutline },
+]
+
+const onglets = computed(() => {
+  if (authStore.isManager) return ONGLETS_GARE
+  if (authStore.isOwner) return ONGLETS_PROPRIETAIRE
+  return ONGLETS_VOYAGEUR
+})
+
+const afficherOnglets = computed(() => !['/login', '/register'].includes(route.path))
+
+function estActif(chemin) {
+  return route.path === chemin || route.path.startsWith(`${chemin}/`)
+}
 
 onMounted(async () => {
-  // Auto-login as passenger demo by default if not logged in
+  // Profil de démonstration par défaut, pour que l'application soit
+  // consultable sans passer par l'écran de connexion.
   if (!authStore.isAuthenticated) {
     try {
       await authStore.quickDemoLogin('passenger')
-    } catch (e) {
-      // ignore
+    } catch {
+      // L'API est peut-être hors ligne : on laisse l'écran de connexion faire foi.
     }
   }
 })
 </script>
-
-<style>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

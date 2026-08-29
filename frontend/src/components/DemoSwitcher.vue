@@ -1,79 +1,65 @@
 <template>
-  <div class="bg-gradient-to-r from-indigo-900 via-slate-900 to-amber-950 text-white text-xs px-3 py-1.5 flex flex-wrap items-center justify-between border-b border-indigo-500/20 shadow-inner z-50 relative">
-    <div class="flex items-center gap-2 font-medium">
-      <span class="inline-flex items-center justify-center bg-amber-400 text-slate-950 font-bold px-1.5 py-0.5 rounded text-[10px] tracking-wider uppercase">
-        Démo 1-Clic
-      </span>
-      <span class="text-slate-300 hidden sm:inline">Changer de profil instantanément :</span>
-    </div>
+  <!-- Outil de démonstration : une puce discrète, plus un bandeau en dégradé
+       occupant la position la plus visible de l'application. -->
+  <button
+    type="button"
+    class="mr-1 inline-flex items-center gap-1.5 rounded-controle border border-encre-200
+           bg-encre-100 px-2 py-1 text-[0.6875rem] font-medium text-encre-700"
+    @click="ouvert = true"
+  >
+    <span class="size-1.5 rounded-full bg-vetiver-600" aria-hidden="true"></span>
+    {{ libelleRoleCourant }}
+  </button>
 
-    <div class="flex items-center gap-1.5">
-      <button
-        @click="switchToRole('passenger')"
-        :class="[
-          'px-2.5 py-1 rounded-md transition font-medium flex items-center gap-1',
-          authStore.isPassenger ? 'bg-emerald-500 text-white shadow' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-        ]"
-      >
-        <span>👤</span> Passager
-      </button>
-
-      <button
-        @click="switchToRole('vehicle_owner')"
-        :class="[
-          'px-2.5 py-1 rounded-md transition font-medium flex items-center gap-1',
-          authStore.isOwner ? 'bg-amber-500 text-white shadow' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-        ]"
-      >
-        <span>🚐</span> Propriétaire
-      </button>
-
-      <button
-        @click="switchToRole('manager')"
-        :class="[
-          'px-2.5 py-1 rounded-md transition font-medium flex items-center gap-1',
-          authStore.isManager ? 'bg-indigo-500 text-white shadow' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-        ]"
-      >
-        <span>🏢</span> Chef de Gare (Manager)
-      </button>
-
-      <button
-        v-if="authStore.isAuthenticated"
-        @click="logout"
-        class="text-slate-400 hover:text-rose-400 px-1.5 py-1 ml-1"
-        title="Se déconnecter"
-      >
-        ✕
-      </button>
-    </div>
-  </div>
+  <ion-action-sheet
+    :is-open="ouvert"
+    header="Changer de profil"
+    sub-header="Comptes de démonstration"
+    :buttons="boutons"
+    @did-dismiss="ouvert = false"
+  />
 </template>
 
 <script setup>
-import { useAuthStore } from '../stores/auth'
+import { ref, computed } from 'vue'
+import { IonActionSheet } from '@ionic/vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const ouvert = ref(false)
 
-async function switchToRole(role) {
-  try {
-    await authStore.quickDemoLogin(role)
-    if (role === 'passenger') {
-      router.push('/search')
-    } else if (role === 'vehicle_owner') {
-      router.push('/owner/fleet')
-    } else if (role === 'manager') {
-      router.push('/manager/dashboard')
-    }
-  } catch (err) {
-    console.error(err)
-  }
+const ACCUEILS = {
+  passenger: '/search',
+  vehicle_owner: '/owner/fleet',
+  manager: '/manager/dashboard',
 }
 
-function logout() {
-  authStore.logout()
-  router.push('/login')
+const LIBELLES = {
+  passenger: 'Voyageur',
+  vehicle_owner: 'Propriétaire',
+  manager: 'Chef de gare',
+}
+
+const libelleRoleCourant = computed(() => LIBELLES[authStore.userRole] || 'Invité')
+
+const boutons = computed(() => [
+  ...Object.entries(LIBELLES).map(([role, libelle]) => ({
+    text: libelle,
+    role: authStore.userRole === role ? 'selected' : undefined,
+    handler: () => basculer(role),
+  })),
+  { text: 'Annuler', role: 'cancel' },
+])
+
+async function basculer(role) {
+  if (authStore.userRole === role) return
+  try {
+    await authStore.quickDemoLogin(role)
+    router.push(ACCUEILS[role])
+  } catch {
+    // L'échec est déjà consigné dans authStore.error.
+  }
 }
 </script>
