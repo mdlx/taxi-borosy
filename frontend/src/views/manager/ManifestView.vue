@@ -4,7 +4,25 @@
       :titre="`Guichet ${heureDepart}`"
       :sous-titre="sousTitre"
       back-href="/manager/trip-board"
-    />
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="btn-scan-entete"
+          aria-label="Scanner un billet"
+          @click="scanOuvert = true"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+            <path d="M4 12h16" />
+          </svg>
+        </button>
+      </template>
+    </AppHeader>
+
+    <!-- Sur un manifeste de dix-neuf lignes, chercher un nom à la main coûte
+         plus cher que de tendre le téléphone vers le billet. -->
+    <ScanBillet v-model:ouvert="scanOuvert" @encaisse="loadManifest" />
 
     <ion-content>
       <div v-if="!manifest" class="p-4">
@@ -153,6 +171,7 @@ import {
   IonToast,
 } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
+import ScanBillet from '../../components/ScanBillet.vue'
 import SplitBar from '../../components/SplitBar.vue'
 import StatusPill from '../../components/StatusPill.vue'
 import { useTripsStore } from '../../stores/trips'
@@ -163,6 +182,7 @@ const tripsStore = useTripsStore()
 const bookingsStore = useBookingsStore()
 
 const recherche = ref('')
+const scanOuvert = ref(false)
 const message = ref('')
 const messageCouleur = ref('primary')
 const encaissementEnCours = ref(null)
@@ -229,6 +249,19 @@ function formatPrix(v) {
 </script>
 
 <style scoped>
+.btn-scan-entete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-controle);
+  color: var(--color-encre-700);
+}
+.btn-scan-entete:active {
+  background: var(--color-encre-100);
+}
+
 .ligne-passager {
   --background: #ffffff;
   --border-radius: 8px;

@@ -95,6 +95,14 @@ export const useBookingsStore = defineStore('bookings', {
       }
     },
 
+    // Le guichet identifie un billet par son code, scanné ou saisi.
+    async verifyBooking(code) {
+      const response = await apiClient.get('/checkin/verify_booking', {
+        params: { code },
+      })
+      return response.data.reservation
+    },
+
     async collectRemainingAtDesk(reservationId, paymentMethod = 'cash') {
       this.loading = true
       try {

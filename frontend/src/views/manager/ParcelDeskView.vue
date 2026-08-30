@@ -81,6 +81,14 @@
                  grosse typographie de l'écran. -->
             <p class="num my-1 text-xl font-semibold">{{ colisEnregistre.tracking_number }}</p>
             <p class="text-xs text-encre-500">À communiquer à l’expéditeur.</p>
+            <!-- Le même numéro en QR : le guichet le relit au scanner plutôt
+                 que de le saisir à la main sur un colis mal écrit. -->
+            <qrcode-vue
+              :value="colisEnregistre.tracking_number"
+              :size="128"
+              level="M"
+              class="mx-auto mt-4"
+            />
             <div class="mt-5 flex flex-col gap-2">
               <button type="button" class="btn-primaire btn-large" @click="imprimer">
                 Imprimer le récépissé
@@ -191,6 +199,7 @@ import {
   IonSpinner,
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
+import QrcodeVue from 'qrcode.vue'
 import AppHeader from '../../components/AppHeader.vue'
 import StatusPill from '../../components/StatusPill.vue'
 import { useParcelsStore } from '../../stores/parcels'
