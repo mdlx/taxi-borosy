@@ -144,7 +144,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { IonPage, IonContent, IonFooter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
@@ -303,6 +303,16 @@ function valider() {
 
   return !Object.values(erreurs).some(Boolean)
 }
+
+// Une fois les erreurs affichées, elles se corrigent en direct : sinon un
+// message résolu masque encore l'avertissement de conflit placé en dessous.
+watch(
+  form,
+  () => {
+    if (Object.values(erreurs).some(Boolean)) valider()
+  },
+  { deep: true },
+)
 
 async function programmer() {
   erreur.value = ''
