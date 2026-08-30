@@ -6,9 +6,32 @@ class Trip < ApplicationRecord
 
   STATUSES = %w[scheduled boarding in_transit completed cancelled].freeze
 
+  # Faute d'heure d'arrivée saisie, on suppose qu'un véhicule reste engagé
+  # six heures : c'est l'ordre de grandeur d'une liaison nationale, et ça
+  # suffit à repérer deux départs programmés le même matin.
+  DUREE_PAR_DEFAUT = 6.hours
+  # Au-delà, c'est une faute de frappe sur la date, pas un long trajet.
+  DUREE_MAXIMALE = 48.hours
+  # L'acompte est ce qui est réellement encaissé : sous 300 Ar, aucun
+  # opérateur mobile money ne l'accepte. À 30 %, le tarif plancher est 1 000 Ar.
+  PART_ACOMPTE = 0.30
+  ACOMPTE_MINIMUM = 300
+
+  before_validation :normaliser_les_villes
+
   validates :departure_city, :arrival_city, :departure_time, :price_per_seat, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :price_per_seat, numericality: { greater_than: 0 }
+
+  # Un départ passé ne se programme pas — mais un départ déjà parti se modifie
+  # encore, pour l'embarquer puis le clore.
+  validate :depart_dans_le_futur, on: :create
+  validate :arrivee_apres_depart
+  validate :duree_vraisemblable
+  validate :villes_distinctes
+  validate :tarif_permet_un_acompte
+  validate :vehicule_en_service, if: :horaire_ou_vehicule_touche?
+  validate :vehicule_libre, if: :horaire_ou_vehicule_touche?
 
   scope :active_departures, -> { where.not(status: "cancelled").order(departure_time: :asc) }
 
@@ -20,6 +43,13 @@ class Trip < ApplicationRecord
     total = vehicle&.total_seats || 0
     reserved = active_reservations.count
     [total - reserved, 0].max
+  end
+
+  # Fin d'engagement du véhicule, heure d'arrivée saisie ou durée supposée.
+  def fin_prevue
+    return nil if departure_time.blank?
+
+    estimated_arrival_time || departure_time + DUREE_PAR_DEFAUT
   end
 
   def seat_status_map
@@ -37,5 +67,87 @@ class Trip < ApplicationRecord
       }
     end
     res_map
+  end
+
+  private
+
+  def normaliser_les_villes
+    self.departure_city = departure_city.to_s.strip.squeeze(" ").presence
+    self.arrival_city = arrival_city.to_s.strip.squeeze(" ").presence
+  end
+
+  def horaire_ou_vehicule_touche?
+    new_record? || vehicle_id_changed? || departure_time_changed? || estimated_arrival_time_changed?
+  end
+
+  def depart_dans_le_futur
+    return if departure_time.blank?
+
+    errors.add(:base, "La date de départ est déjà passée") if departure_time < Time.current
+  end
+
+  def arrivee_apres_depart
+    return if departure_time.blank? || estimated_arrival_time.blank?
+
+    if estimated_arrival_time <= departure_time
+      errors.add(:base, "L'heure d'arrivée doit suivre l'heure de départ")
+    end
+  end
+
+  def duree_vraisemblable
+    return if departure_time.blank? || estimated_arrival_time.blank?
+    return if estimated_arrival_time <= departure_time + DUREE_MAXIMALE
+
+    errors.add(:base, "Le trajet dépasse #{DUREE_MAXIMALE.in_hours.to_i} h : vérifiez la date d'arrivée")
+  end
+
+  def villes_distinctes
+    return if departure_city.blank? || arrival_city.blank?
+
+    if departure_city.casecmp?(arrival_city)
+      errors.add(:base, "La ville d'arrivée doit différer de la ville de départ")
+    end
+  end
+
+  def tarif_permet_un_acompte
+    return if price_per_seat.blank?
+
+    plancher = (ACOMPTE_MINIMUM / PART_ACOMPTE).ceil
+    return if price_per_seat >= plancher
+
+    errors.add(:base, "Le tarif doit atteindre #{plancher} Ar : en dessous, l'acompte de 30 % " \
+                      "descend sous le minimum encaissable par mobile money")
+  end
+
+  def vehicule_en_service
+    return if vehicle.blank?
+    return if vehicle.status == "active"
+
+    libelle = vehicle.status == "maintenance" ? "en maintenance" : "hors service"
+    errors.add(:base, "#{vehicle.brand} #{vehicle.model} est #{libelle}")
+  end
+
+  # Un véhicule ne peut pas être sur deux lignes à la fois. La fenêtre de
+  # recherche est bornée pour ne pas relire tout l'historique du véhicule.
+  def vehicule_libre
+    return if vehicle_id.blank? || departure_time.blank?
+
+    marge = DUREE_MAXIMALE
+    voisins = Trip.where(vehicle_id: vehicle_id)
+                  .where.not(status: %w[cancelled completed])
+                  .where(departure_time: (departure_time - marge)..(fin_prevue + marge))
+    voisins = voisins.where.not(id: id) if persisted?
+
+    conflit = voisins.find { |autre| chevauche?(autre) }
+    return if conflit.nil?
+
+    errors.add(:base, "Ce véhicule est déjà engagé sur #{conflit.departure_city} → " \
+                      "#{conflit.arrival_city}, le #{conflit.departure_time.strftime('%d/%m à %H:%M')}")
+  end
+
+  def chevauche?(autre)
+    return false if autre.departure_time.blank?
+
+    departure_time < autre.fin_prevue && autre.departure_time < fin_prevue
   end
 end
