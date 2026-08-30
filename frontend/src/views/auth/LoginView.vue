@@ -4,6 +4,11 @@
 
     <ion-content>
       <div class="mx-auto max-w-sm p-4">
+        <div class="mb-6 mt-2 flex flex-col items-center gap-1.5 text-center">
+          <AppLogo :taille="40" class="text-vetiver-600" />
+          <p class="text-xs text-encre-500">Places et colis sur les lignes nationales</p>
+        </div>
+
         <!-- Le formulaire d'abord : trois gros boutons de démonstration au-dessus
              ne disaient plus quelle était l'action attendue. -->
         <form class="flex flex-col gap-3.5" @submit.prevent="connecter">
@@ -82,6 +87,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { IonPage, IonContent } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
+import AppLogo from '../../components/AppLogo.vue'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()

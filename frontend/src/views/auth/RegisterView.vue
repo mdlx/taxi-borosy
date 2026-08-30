@@ -4,6 +4,10 @@
 
     <ion-content>
       <div class="mx-auto max-w-sm p-4">
+        <div class="mb-5 mt-1 flex justify-center">
+          <AppLogo :taille="32" class="text-vetiver-600" />
+        </div>
+
         <form class="flex flex-col gap-3.5" @submit.prevent="inscrire">
           <div>
             <span class="lab mb-1.5">Je m’inscris comme</span>
@@ -80,6 +84,7 @@ import { reactive, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { IonPage, IonContent, IonSegment, IonSegmentButton, IonLabel } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
+import AppLogo from '../../components/AppLogo.vue'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()
