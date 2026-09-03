@@ -10,7 +10,7 @@ module Api
         numeros = numeros_de_place
 
         if numeros.empty?
-          return render json: { error: "Aucune place sélectionnée" }, status: :unprocessable_entity
+          return render json: { error: t('errors.no_seat_selected') }, status: :unprocessable_entity
         end
 
         reservations = []
@@ -50,7 +50,7 @@ module Api
           reservations: reservations.map { |r| serialize_reservation(r) }
         }, status: :created
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Départ introuvable" }, status: :not_found
+        render json: { error: t('errors.trip_not_found') }, status: :not_found
       end
 
       def my_bookings
@@ -59,7 +59,7 @@ module Api
         elsif params[:phone].present?
           reservations = Reservation.includes(trip: :vehicle).where(passenger_phone: params[:phone]).order(created_at: :desc)
         else
-          return render json: { error: "Veuillez vous connecter ou fournir un numéro de téléphone" }, status: :unauthorized
+          return render json: { error: t('errors.login_required') }, status: :unauthorized
         end
 
         render json: reservations.map { |r| serialize_reservation(r) }
@@ -71,13 +71,13 @@ module Api
 
         render json: serialize_reservation(reservation, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Réservation introuvable" }, status: :not_found
+        render json: { error: t('errors.reservation_not_found') }, status: :not_found
       end
 
       def pay_deposit
         reservation = Reservation.find(params[:id])
         if reservation.payment_status == "deposit_paid" || reservation.payment_status == "fully_paid"
-          return render json: { error: "L'acompte a déjà été réglé" }, status: :unprocessable_entity
+          return render json: { error: t('errors.deposit_already_paid') }, status: :unprocessable_entity
         end
 
         reservation.confirm_deposit!(
@@ -86,23 +86,23 @@ module Api
         )
 
         render json: {
-          message: "Acompte de 30% payé avec succès ! Billet validé.",
+          message: t('success.deposit_paid'),
           reservation: serialize_reservation(reservation)
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Réservation introuvable" }, status: :not_found
+        render json: { error: t('errors.reservation_not_found') }, status: :not_found
       end
 
       def cancel
         reservation = Reservation.find(params[:id])
         if reservation.status == "boarded"
-          return render json: { error: "Impossible d'annuler un passager déjà embarqué" }, status: :unprocessable_entity
+          return render json: { error: t('errors.already_boarded') }, status: :unprocessable_entity
         end
 
         reservation.update!(status: "cancelled")
-        render json: { message: "Réservation annulée avec succès", reservation: serialize_reservation(reservation) }
+        render json: { message: t('success.reservation_cancelled'), reservation: serialize_reservation(reservation) }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Réservation introuvable" }, status: :not_found
+        render json: { error: t('errors.reservation_not_found') }, status: :not_found
       end
 
       private
@@ -119,9 +119,7 @@ module Api
       end
 
       def message_succes(nombre)
-        return "Réservation enregistrée avec succès !" if nombre == 1
-
-        "#{nombre} places réservées avec succès !"
+        t('success.reservation_created')
       end
 
       # La transaction est annulée en bloc : on indique lesquelles ont manqué
@@ -132,10 +130,9 @@ module Api
                      .pluck(:seat_number)
 
         if prises.any?
-          "Place#{'s' if prises.size > 1} #{prises.join(', ')} déjà réservée#{'s' if prises.size > 1}. " \
-            "Aucune place n'a été débitée, choisissez-en d'autres."
+          t('errors.seats_taken', seats: prises.join(', '))
         else
-          "La réservation a échoué. Aucune place n'a été débitée."
+          t('errors.reservation_failed')
         end
       end
 

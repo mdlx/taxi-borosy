@@ -1,0 +1,86 @@
+fr:
+  errors:
+    unauthorized: "Non autorisé, veuillez vous connecter"
+    forbidden: "Accès refusé"
+    manager_only: "Accès réservé aux managers"
+    wrong_credentials: "Email ou mot de passe incorrect"
+    role_not_found: "Aucun utilisateur trouvé pour ce rôle"
+    not_logged_in: "Non connecté"
+    reservation_not_found: "Réservation introuvable"
+    trip_not_found: "Départ introuvable"
+    trip_not_found_alt: "Départ non trouvé"
+    vehicle_not_found: "Véhicule non trouvé"
+    parcel_not_found: "Colis introuvable"
+    no_seat_selected: "Aucune place sélectionnée"
+    deposit_already_paid: "L'acompte a déjà été réglé"
+    already_boarded: "Impossible d'annuler un passager déjà embarqué"
+    invalid_booking_code: "Code de réservation invalide"
+    invalid_tracking: "Numéro de suivi invalide"
+    own_vehicles_only: "Vous ne pouvez programmer un voyage que pour vos propres véhicules"
+    manifest_forbidden: "Non autorisé à consulter ce manifeste"
+    not_authorized: "Non autorisé"
+    login_required: "Veuillez vous connecter ou fournir un numéro de téléphone"
+    seats_taken: "Place(s) %{seats} déjà réservée(s). Aucune place n'a été débitée, choisissez-en d'autres."
+    reservation_failed: "La réservation a échoué. Aucune place n'a été débitée."
+    vehicle_has_reservations: "%{brand} %{model} a %{count} réservation(s) en cours sur %{trips} départ(s) : il ne peut pas être modifié. Annulez ces billets ou attendez que les départs soient terminés."
+
+  success:
+    reservation_created: "Réservation enregistrée avec succès !"
+    deposit_paid: "Acompte de 30%% payé avec succès ! Billet validé."
+    boarded: "Passager embarqué et paiement complet enregistré."
+    reservation_cancelled: "Réservation annulée avec succès"
+    parcel_created: "Colis enregistré avec succès."
+    parcel_status_updated: "Statut mis à jour avec succès."
+    demo_login: "Connexion rapide (Démo) réussie en tant que %{role}"
+
+  activerecord:
+    errors:
+      messages:
+        blank: "ne peut pas être vide"
+        taken: "est déjà utilisé"
+        invalid: "est invalide"
+        too_short: "est trop court (minimum %{count} caractères)"
+        too_long: "est trop long (maximum %{count} caractères)"
+        not_a_number: "n'est pas un nombre"
+        greater_than: "doit être supérieur à %{count}"
+      models:
+        user:
+          attributes:
+            email:
+              blank: "L'email est obligatoire"
+              taken: "Cet email est déjà enregistré"
+              invalid: "L'email n'est pas valide"
+            phone_number:
+              blank: "Le numéro de téléphone est obligatoire"
+            password:
+              too_short: "Le mot de passe doit contenir au moins %{count} caractères"
+        vehicle:
+          attributes:
+            registration_number:
+              blank: "Le numéro d'immatriculation est obligatoire"
+              taken: "Ce numéro d'immatriculation est déjà enregistré"
+            brand:
+              blank: "La marque est obligatoire"
+            model:
+              blank: "Le modèle est obligatoire"
+            total_seats:
+              greater_than: "Le nombre de places doit être supérieur à 0"
+        trip:
+          attributes:
+            departure_city:
+              blank: "La ville de départ est obligatoire"
+            arrival_city:
+              blank: "La ville d'arrivée est obligatoire"
+            departure_time:
+              blank: "L'heure de départ est obligatoire"
+            price_per_seat:
+              greater_than: "Le prix doit être supérieur à 0"
+        reservation:
+          attributes:
+            seat_number:
+              blank: "Le numéro de place est obligatoire"
+              taken: "Cette place est déjà réservée"
+            passenger_name:
+              blank: "Le nom du passager est obligatoire"
+            passenger_phone:
+              blank: "Le téléphone du passager est obligatoire"

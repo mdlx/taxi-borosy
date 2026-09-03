@@ -19,7 +19,7 @@ module Api
         vehicle = Vehicle.find(params[:id])
         render json: serialize_vehicle(vehicle, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Véhicule non trouvé" }, status: :not_found
+        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
       end
 
       def create
@@ -27,8 +27,7 @@ module Api
         return if performed?
 
         vehicle = Vehicle.new(vehicle_params)
-        
-        # If created by owner, assign to current_user
+
         if current_user.vehicle_owner?
           vehicle.owner = current_user
         elsif current_user.manager? && params[:owner_id].present?
@@ -47,7 +46,7 @@ module Api
       def update
         vehicle = Vehicle.find(params[:id])
         if current_user.manager? || vehicle.owner_id == current_user.id
-          return if bloquer_si_reservations(vehicle, "modifié")
+          return if bloquer_si_reservations(vehicle)
 
           if vehicle.update(vehicle_params)
             render json: serialize_vehicle(vehicle, detailed: true)
@@ -55,24 +54,24 @@ module Api
             render json: { error: vehicle.errors.full_messages.join(", ") }, status: :unprocessable_entity
           end
         else
-          render json: { error: "Non autorisé" }, status: :forbidden
+          render json: { error: t('errors.not_authorized') }, status: :forbidden
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Véhicule non trouvé" }, status: :not_found
+        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
       end
 
       def destroy
         vehicle = Vehicle.find(params[:id])
         if current_user.manager? || vehicle.owner_id == current_user.id
-          return if bloquer_si_reservations(vehicle, "retiré")
+          return if bloquer_si_reservations(vehicle)
 
           vehicle.destroy
-          render json: { message: "Véhicule supprimé avec succès" }
+          render json: { message: t('success.vehicle_deleted') }
         else
-          render json: { error: "Non autorisé" }, status: :forbidden
+          render json: { error: t('errors.not_authorized') }, status: :forbidden
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Véhicule non trouvé" }, status: :not_found
+        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
       end
 
       def layout_template
@@ -85,16 +84,16 @@ module Api
       # Un véhicule dont des billets courent ne se modifie plus : le plan de
       # cabine porte les numéros de place vendus. Il ne se retire pas
       # davantage — la suppression emporterait ses départs et leurs billets.
-      def bloquer_si_reservations(vehicle, verbe)
+      def bloquer_si_reservations(vehicle)
         en_cours = vehicle.reservations_en_cours
         nombre = en_cours.count
         return false if nombre.zero?
 
         departs = en_cours.distinct.count(:trip_id)
         render json: {
-          error: "#{vehicle.brand} #{vehicle.model} porte #{nombre} réservation#{'s' if nombre > 1} " \
-                 "en cours sur #{departs} départ#{'s' if departs > 1} : il ne peut pas être #{verbe}. " \
-                 "Annulez ces billets ou attendez que les départs soient terminés."
+          error: t('errors.vehicle_has_reservations',
+                   brand: vehicle.brand, model: vehicle.model,
+                   count: nombre, trips: departs)
         }, status: :unprocessable_entity
         true
       end
@@ -120,8 +119,6 @@ module Api
           }
         }
         data[:seat_layout] = vehicle.seat_layout if detailed || vehicle.seat_layout.present?
-        # L'interface a besoin de savoir pourquoi la fiche est verrouillée,
-        # pas seulement qu'elle l'est.
         data[:active_reservations_count] = vehicle.reservations_en_cours.count
         data[:editable] = data[:active_reservations_count].zero?
         data

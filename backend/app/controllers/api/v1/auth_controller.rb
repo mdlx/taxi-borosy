@@ -10,7 +10,7 @@ module Api
           render json: {
             token: token,
             user: serialize_user(user),
-            message: "Compte créé avec succès"
+            message: t('success.account_created')
           }, status: :created
         else
           render json: { error: user.errors.full_messages.join(", ") }, status: :unprocessable_entity
@@ -24,10 +24,10 @@ module Api
           render json: {
             token: token,
             user: serialize_user(user),
-            message: "Connexion réussie"
+            message: t('success.login')
           }
         else
-          render json: { error: "Email ou mot de passe incorrect" }, status: :unauthorized
+          render json: { error: t('errors.wrong_credentials') }, status: :unauthorized
         end
       end
 
@@ -39,10 +39,10 @@ module Api
           render json: {
             token: token,
             user: serialize_user(user),
-            message: "Connexion rapide (Démo) réussie en tant que #{user.role}"
+            message: t('success.demo_login', role: user.role)
           }
         else
-          render json: { error: "Aucun utilisateur trouvé pour ce rôle" }, status: :not_found
+          render json: { error: t('errors.role_not_found') }, status: :not_found
         end
       end
 
@@ -50,7 +50,7 @@ module Api
         if current_user
           render json: { user: serialize_user(current_user) }
         else
-          render json: { error: "Non connecté" }, status: :unauthorized
+          render json: { error: t('errors.not_logged_in') }, status: :unauthorized
         end
       end
 

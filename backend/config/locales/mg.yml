@@ -1,0 +1,86 @@
+mg:
+  errors:
+    unauthorized: "Tsy mahazo fiditra, midira aloha azafady"
+    forbidden: "Tsy mahazo miditra amin'ity toerana ity"
+    manager_only: "Ny tale-gara ihany no mahazo miditra"
+    wrong_credentials: "Diso ny adiresy email na teny miafina"
+    role_not_found: "Tsy hita ny mpampiasa amin'io andraikitra io"
+    not_logged_in: "Tsy miditra"
+    reservation_not_found: "Tsy hita ny fijanoana"
+    trip_not_found: "Tsy hita ny fiainga"
+    trip_not_found_alt: "Tsy hita ny fiainga"
+    vehicle_not_found: "Tsy hita ny fiara"
+    parcel_not_found: "Tsy hita ny kolizy"
+    no_seat_selected: "Tsy nisy toerana voafidy"
+    deposit_already_paid: "Efa naloana ny vola mialoha"
+    already_boarded: "Tsy azo foana ny mpandeha efa niditra"
+    invalid_booking_code: "Diso ny kaody fijanoana"
+    invalid_tracking: "Diso ny laharan-kolizy"
+    own_vehicles_only: "Ny fiaranao ihany no azonao ampiasaina amin'ity dia ity"
+    manifest_forbidden: "Tsy mahazo hijery ity lisitry ny mpandeha ity"
+    not_authorized: "Tsy mahazo"
+    login_required: "Midira aloha na omeo laharana telefaona azafady"
+    seats_taken: "Efa voatahiry ny toerana %{seats}. Tsy nisy vola naloa, safidio toerana hafa."
+    reservation_failed: "Tsy nahomby ny fijanoana. Tsy nisy vola naloa."
+    vehicle_has_reservations: "Ny %{brand} %{model} dia misy fijanoana %{count} mitohy amin'ny fiainga %{trips} : tsy azo ovana. Foano ireo tikéty na andraso ny fiainga ho vita."
+
+  success:
+    reservation_created: "Voatahiry soa aman-tsara ny toerana!"
+    deposit_paid: "Lany ny 30%% vola mialoha! Voamarina ny tikéty."
+    boarded: "Niditra ny mpandeha ary voasoratra ny fandoavana feno."
+    reservation_cancelled: "Voafoana soa aman-tsara ny fijanoana"
+    parcel_created: "Voasoratra soa aman-tsara ny kolizy."
+    parcel_status_updated: "Voaova soa aman-tsara ny toe-javatra."
+    demo_login: "Fidirana haingana (Fitsapana) vita amin'ny maha-%{role}"
+
+  activerecord:
+    errors:
+      messages:
+        blank: "tsy azo avela foana"
+        taken: "efa ampiasaina"
+        invalid: "tsy mety"
+        too_short: "fohy loatra (fara-fahakeliny %{count} litera)"
+        too_long: "lava loatra (fara-fahabetsany %{count} litera)"
+        not_a_number: "tsy isa"
+        greater_than: "tsy maintsy lehibe noho ny %{count}"
+      models:
+        user:
+          attributes:
+            email:
+              blank: "Ilaina ny adiresy email"
+              taken: "Efa voasoratra ity email ity"
+              invalid: "Tsy mety ny email"
+            phone_number:
+              blank: "Ilaina ny laharana telefaona"
+            password:
+              too_short: "Tsy maintsy %{count} litera farafahakeliny ny teny miafina"
+        vehicle:
+          attributes:
+            registration_number:
+              blank: "Ilaina ny laharana firaketana"
+              taken: "Efa voasoratra ity laharana firaketana ity"
+            brand:
+              blank: "Ilaina ny anaran'ny marka"
+            model:
+              blank: "Ilaina ny modely"
+            total_seats:
+              greater_than: "Tsy maintsy mihoatra ny 0 ny isan'ny toerana"
+        trip:
+          attributes:
+            departure_city:
+              blank: "Ilaina ny tanàna fivoahana"
+            arrival_city:
+              blank: "Ilaina ny tanàna halehana"
+            departure_time:
+              blank: "Ilaina ny ora fivoahana"
+            price_per_seat:
+              greater_than: "Tsy maintsy mihoatra ny 0 ny vidiny"
+        reservation:
+          attributes:
+            seat_number:
+              blank: "Ilaina ny laharana toerana"
+              taken: "Efa voatahiry ity toerana ity"
+            passenger_name:
+              blank: "Ilaina ny anarana mpandeha"
+            passenger_phone:
+              blank: "Ilaina ny telefaona mpandeha"

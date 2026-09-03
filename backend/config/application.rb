@@ -29,5 +29,11 @@ module Backend
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Internationalisation : français (défaut) et malagasy
+    config.i18n.available_locales = %i[fr mg]
+    config.i18n.default_locale = :fr
+    config.i18n.fallbacks = [:fr]
+
   end
 end

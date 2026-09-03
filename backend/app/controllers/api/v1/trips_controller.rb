@@ -37,7 +37,7 @@ module Api
         trip = Trip.includes(:vehicle, :reservations).find(params[:id])
         render json: serialize_trip(trip, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Départ non trouvé" }, status: :not_found
+        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
       end
 
       def create
@@ -47,16 +47,14 @@ module Api
         trip = Trip.new(trip_params)
         trip.created_by = current_user
 
-        # Ensure vehicle exists
         vehicle = Vehicle.find_by(id: params[:vehicle_id])
         unless vehicle
-          render json: { error: "Véhicule non trouvé" }, status: :unprocessable_entity
+          render json: { error: t('errors.vehicle_not_found') }, status: :unprocessable_entity
           return
         end
 
-        # Owners can only schedule trips for their own vehicles
         if current_user.vehicle_owner? && vehicle.owner_id != current_user.id
-          render json: { error: "Vous ne pouvez programmer un voyage que pour vos propres véhicules" }, status: :forbidden
+          render json: { error: t('errors.own_vehicles_only') }, status: :forbidden
           return
         end
 
@@ -71,11 +69,10 @@ module Api
 
       def update
         trip = Trip.find(params[:id])
-        
-        # Check permissions
+
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: "Non autorisé" }, status: :forbidden
+          render json: { error: t('errors.not_authorized') }, status: :forbidden
           return
         end
 
@@ -85,29 +82,29 @@ module Api
           render json: { error: trip.errors.full_messages.join(", ") }, status: :unprocessable_entity
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Départ non trouvé" }, status: :not_found
+        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
       end
 
       def destroy
         trip = Trip.find(params[:id])
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: "Non autorisé" }, status: :forbidden
+          render json: { error: t('errors.not_authorized') }, status: :forbidden
           return
         end
 
         trip.update(status: "cancelled")
-        render json: { message: "Départ annulé avec succès", trip: serialize_trip(trip) }
+        render json: { message: t('success.trip_cancelled'), trip: serialize_trip(trip) }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Départ non trouvé" }, status: :not_found
+        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
       end
 
       def manifest
         trip = Trip.includes(:vehicle, :reservations, :parcels).find(params[:id])
-        
+
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: "Non autorisé à consulter ce manifeste" }, status: :forbidden
+          render json: { error: t('errors.manifest_forbidden') }, status: :forbidden
           return
         end
 
@@ -122,7 +119,7 @@ module Api
             total_amount: r.total_amount.to_f,
             deposit_amount: r.deposit_amount.to_f,
             remaining_amount: r.remaining_amount.to_f,
-            status: r.status, # pending, confirmed, boarded
+            status: r.status,
             payment_status: r.payment_status,
             booked_at: r.created_at
           }
@@ -163,7 +160,7 @@ module Api
           parcels: manifest_parcels
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Départ non trouvé" }, status: :not_found
+        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
       end
 
       def cities

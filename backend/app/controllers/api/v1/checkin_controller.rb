@@ -16,7 +16,7 @@ module Api
         )
 
         render json: {
-          message: "Solde de 70% (#{reservation.remaining_amount} Ar) encaissé avec succès. Passager embarqué !",
+          message: t('success.boarded'),
           reservation: {
             id: reservation.id,
             booking_code: reservation.booking_code,
@@ -30,7 +30,7 @@ module Api
           }
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Réservation introuvable" }, status: :not_found
+        render json: { error: t('errors.reservation_not_found') }, status: :not_found
       rescue => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
@@ -63,7 +63,7 @@ module Api
             }
           }
         else
-          render json: { valid: false, error: "Code de réservation invalide" }, status: :not_found
+          render json: { valid: false, error: t('errors.invalid_booking_code') }, status: :not_found
         end
       end
     end

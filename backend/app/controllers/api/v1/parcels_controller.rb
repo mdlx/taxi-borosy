@@ -27,7 +27,7 @@ module Api
         parcel = Parcel.find(params[:id])
         render json: serialize_parcel(parcel)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Colis introuvable" }, status: :not_found
+        render json: { error: t('errors.parcel_not_found') }, status: :not_found
       end
 
       def track
@@ -39,7 +39,7 @@ module Api
             parcel: serialize_parcel(parcel)
           }
         else
-          render json: { found: false, error: "Numéro de suivi invalide" }, status: :not_found
+          render json: { found: false, error: t('errors.invalid_tracking') }, status: :not_found
         end
       end
 
@@ -52,7 +52,7 @@ module Api
 
         if parcel.save
           render json: {
-            message: "Colis enregistré avec succès",
+            message: t('success.parcel_created'),
             parcel: serialize_parcel(parcel)
           }, status: :created
         else
@@ -67,14 +67,14 @@ module Api
         parcel = Parcel.find(params[:id])
         if parcel.update(status: params[:status])
           render json: {
-            message: "Statut du colis mis à jour",
+            message: t('success.parcel_status_updated'),
             parcel: serialize_parcel(parcel)
           }
         else
           render json: { error: parcel.errors.full_messages.join(", ") }, status: :unprocessable_entity
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: "Colis introuvable" }, status: :not_found
+        render json: { error: t('errors.parcel_not_found') }, status: :not_found
       end
 
       private
