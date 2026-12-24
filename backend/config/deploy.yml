@@ -35,7 +35,12 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
+    - DATABASE_PASSWORD
   clear:
+    # À renseigner : l'hôte PostgreSQL vu depuis le conteneur.
+    DATABASE_HOST: 192.168.0.2
+    DATABASE_PORT: 5432
+    DATABASE_USERNAME: taxi_borosy
     # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
     # When you start using multiple servers, you should split out job processing to a dedicated machine.
     SOLID_QUEUE_IN_PUMA: true

@@ -5,7 +5,7 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 ## Architecture
 
 - **Backend** : Ruby on Rails 8.0 API (`backend/`)
-- **Tests** : RSpec Rails Suite (18 tests complets)
+- **Tests** : RSpec Rails Suite (`bundle exec rspec`)
 - **Base de données** : PostgreSQL 16
 - **Frontend** : Ionic Framework 8 + Vue.js 3 + Pinia + Tailwind CSS (`frontend/`)
 - **Authentification** : JWT avec contrôle d'accès basé sur les rôles (RBAC)
@@ -20,7 +20,7 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 | **🚐 Propriétaire de Véhicule** | `owner1@taxiborosy.mg` | `password123` | Gestion de sa flotte (Sprinter, Minibus, 4x4), plan de sièges, consultation des départs assignés, manifeste des passagers, recettes |
 | **🏢 Chef de Gare (Manager)** | `manager@taxiborosy.mg` | `password123` | Programmation des départs, guichet d'embarquement (encaissement du solde de 70% et check-in), guichet colis & fret, tableau de bord |
 
-> 💡 **Bandeau Démo 1-Clic** : En haut de l'application, un bandeau permet de basculer instantanément entre les 3 profils en un seul clic !
+> 💡 **Démo en un clic** : en développement, une puce en haut de l'application bascule entre les 3 profils. Ces accès sans mot de passe sont **fermés en production** ; pour une démo publique, il faut `DEMO_LOGIN=true` côté API et `VITE_DEMO=true` au build du frontend.
 
 ---
 
@@ -53,6 +53,21 @@ npm install
 npm run dev
 ```
 Ouvrez votre navigateur sur `http://localhost:5173`.
+
+---
+
+## 🚢 Production
+
+- **API** : image Docker `backend/Dockerfile`, déploiement par Kamal. Dans `backend/config/deploy.yml`, le serveur, le domaine, le registre et l'hôte PostgreSQL sont encore des valeurs d'exemple.
+- **Secrets attendus** : `RAILS_MASTER_KEY`, `DATABASE_PASSWORD`, `KAMAL_REGISTRY_PASSWORD`.
+- **Bases** : quatre bases (principale, cache, queue, cable), créées au premier démarrage. Les seeds de démonstration n'y font rien.
+- **Frontend** : `VITE_API_URL=https://<api>/api/v1 npm run build`, puis servir `frontend/dist` en renvoyant toute route inconnue vers `index.html`.
+- **Premier chef de gare** (l'inscription publique ne le permet pas) :
+  ```bash
+  EMAIL=… MOT_DE_PASSE=… PRENOM=… NOM=… TELEPHONE=… bin/rails chef_de_gare:creer
+  ```
+
+> ⚠️ Le paiement Mobile Money est **simulé** : l'acompte est marqué réglé sans aucun débit. À brancher sur un opérateur avant d'ouvrir au public.
 
 ---
 
