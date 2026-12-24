@@ -45,6 +45,7 @@ import {
   speedometerOutline,
 } from 'ionicons/icons'
 import { useAuthStore } from './stores/auth'
+import { DEMO_ACTIVE } from './services/demo'
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -84,7 +85,7 @@ function estActif(chemin) {
 onMounted(async () => {
   // Profil de démonstration par défaut, pour que l'application soit
   // consultable sans passer par l'écran de connexion.
-  if (!authStore.isAuthenticated) {
+  if (DEMO_ACTIVE && !authStore.isAuthenticated) {
     try {
       await authStore.quickDemoLogin('passenger')
     } catch {

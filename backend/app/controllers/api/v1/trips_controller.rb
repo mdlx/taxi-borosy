@@ -1,7 +1,7 @@
 module Api
   module V1
     class TripsController < ApplicationController
-      before_action :authenticate_user!, only: [:create, :update, :destroy, :manifest]
+      before_action :authenticate_user!, only: [ :create, :update, :destroy, :manifest ]
 
       def index
         trips = Trip.includes(:vehicle, :created_by, :reservations).order(departure_time: :asc)
@@ -37,7 +37,7 @@ module Api
         trip = Trip.includes(:vehicle, :reservations).find(params[:id])
         render json: serialize_trip(trip, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
+        render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
       end
 
       def create
@@ -49,12 +49,12 @@ module Api
 
         vehicle = Vehicle.find_by(id: params[:vehicle_id])
         unless vehicle
-          render json: { error: t('errors.vehicle_not_found') }, status: :unprocessable_entity
+          render json: { error: t("errors.vehicle_not_found") }, status: :unprocessable_entity
           return
         end
 
         if current_user.vehicle_owner? && vehicle.owner_id != current_user.id
-          render json: { error: t('errors.own_vehicles_only') }, status: :forbidden
+          render json: { error: t("errors.own_vehicles_only") }, status: :forbidden
           return
         end
 
@@ -72,7 +72,7 @@ module Api
 
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: t('errors.not_authorized') }, status: :forbidden
+          render json: { error: t("errors.not_authorized") }, status: :forbidden
           return
         end
 
@@ -82,21 +82,21 @@ module Api
           render json: { error: trip.errors.full_messages.join(", ") }, status: :unprocessable_entity
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
+        render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
       end
 
       def destroy
         trip = Trip.find(params[:id])
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: t('errors.not_authorized') }, status: :forbidden
+          render json: { error: t("errors.not_authorized") }, status: :forbidden
           return
         end
 
         trip.update(status: "cancelled")
-        render json: { message: t('success.trip_cancelled'), trip: serialize_trip(trip) }
+        render json: { message: t("success.trip_cancelled"), trip: serialize_trip(trip) }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
+        render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
       end
 
       def manifest
@@ -104,7 +104,7 @@ module Api
 
         is_owner = trip.vehicle.owner_id == current_user.id
         unless current_user.manager? || is_owner
-          render json: { error: t('errors.manifest_forbidden') }, status: :forbidden
+          render json: { error: t("errors.manifest_forbidden") }, status: :forbidden
           return
         end
 
@@ -160,13 +160,13 @@ module Api
           parcels: manifest_parcels
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.trip_not_found_alt') }, status: :not_found
+        render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
       end
 
       def cities
         departures = Trip.distinct.pluck(:departure_city)
         arrivals = Trip.distinct.pluck(:arrival_city)
-        default_cities = ["Antananarivo", "Toamasina", "Mahajanga", "Fianarantsoa", "Antsirabe", "Toliara", "Antsiranana", "Morondava", "Ambatondrazaka"]
+        default_cities = [ "Antananarivo", "Toamasina", "Mahajanga", "Fianarantsoa", "Antsirabe", "Toliara", "Antsiranana", "Morondava", "Ambatondrazaka" ]
         all_cities = (departures + arrivals + default_cities).uniq.sort
         render json: { cities: all_cities }
       end
@@ -188,6 +188,7 @@ module Api
           deposit_price: (trip.price_per_seat * 0.30).round(2).to_f,
           remaining_price: (trip.price_per_seat * 0.70).round(2).to_f,
           status: trip.status,
+          reservable: trip.reservable?,
           notes: trip.notes,
           available_seats_count: trip.available_seats_count,
           total_seats: trip.vehicle&.total_seats || 0,

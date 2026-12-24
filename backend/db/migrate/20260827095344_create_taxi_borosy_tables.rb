@@ -43,7 +43,7 @@ class CreateTaxiBorosyTables < ActiveRecord::Migration[8.0]
 
       t.timestamps
     end
-    add_index :trips, [:departure_city, :arrival_city, :departure_time]
+    add_index :trips, [ :departure_city, :arrival_city, :departure_time ]
     add_index :trips, :status
 
     create_table :reservations do |t|
@@ -63,7 +63,7 @@ class CreateTaxiBorosyTables < ActiveRecord::Migration[8.0]
       t.timestamps
     end
     add_index :reservations, :booking_code, unique: true
-    add_index :reservations, [:trip_id, :seat_number, :status]
+    add_index :reservations, [ :trip_id, :seat_number, :status ]
 
     create_table :payments do |t|
       t.references :reservation, null: false, foreign_key: true

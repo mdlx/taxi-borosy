@@ -33,7 +33,10 @@ module Backend
     # Internationalisation : français (défaut) et malagasy
     config.i18n.available_locales = %i[fr mg]
     config.i18n.default_locale = :fr
-    config.i18n.fallbacks = [:fr]
+    config.i18n.fallbacks = [ :fr ]
 
+    # La connexion de démonstration ouvre un compte sans mot de passe, chef de
+    # gare compris : fermée en production, sauf DEMO_LOGIN=true explicite.
+    config.x.demo_login = !Rails.env.production? || ENV["DEMO_LOGIN"] == "true"
   end
 end

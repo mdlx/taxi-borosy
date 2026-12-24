@@ -25,6 +25,16 @@ RSpec.describe "Api::V1::Vehicles", type: :request do
     end
   end
 
+  describe "GET /api/v1/vehicles" do
+    it "keeps the owner's phone number from the public" do
+      Vehicle.create!(owner: owner, registration_number: "5151 TAG", brand: "VW", model: "Crafter", vehicle_type: "sprinter_19")
+
+      get "/api/v1/vehicles"
+      expect(response).to have_http_status(:ok)
+      expect(response.body).not_to include(owner.phone_number)
+    end
+  end
+
   describe "editing a vehicle that already carries tickets" do
     let!(:manager) { User.create!(first_name: "Mgr", last_name: "Gare", email: "gare@taxi.mg", phone_number: "0340000009", password: "password", role: "manager") }
     let!(:vehicle) { Vehicle.create!(owner: owner, registration_number: "4242 TAG", brand: "VW", model: "Crafter", vehicle_type: "sprinter_19") }

@@ -35,10 +35,11 @@ class Trip < ApplicationRecord
 
   scope :active_departures, -> { where.not(status: "cancelled").order(departure_time: :asc) }
 
-  # On vend jusqu'à l'embarquement ; un départ parti, clos ou annulé ne se
-  # réserve plus.
+  # On vend jusqu'à l'heure prévue, ou au-delà tant que l'embarquement dure :
+  # un taxi-brousse part souvent en retard. Un départ parti, clos ou annulé ne
+  # se réserve plus.
   def reservable?
-    status.in?(%w[scheduled boarding])
+    status == "boarding" || (status == "scheduled" && departure_time.present? && departure_time.future?)
   end
 
   def active_reservations
@@ -48,7 +49,7 @@ class Trip < ApplicationRecord
   def available_seats_count
     total = vehicle&.total_seats || 0
     reserved = active_reservations.count
-    [total - reserved, 0].max
+    [ total - reserved, 0 ].max
   end
 
   # Fin d'engagement du véhicule, heure d'arrivée saisie ou durée supposée.

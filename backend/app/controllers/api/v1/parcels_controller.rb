@@ -1,16 +1,10 @@
 module Api
   module V1
     class ParcelsController < ApplicationController
-      before_action :authenticate_user!, except: [:track]
+      before_action :authenticate_user!, except: [ :track ]
 
       def index
-        if current_user.manager?
-          parcels = Parcel.includes(:trip, :registered_by).order(created_at: :desc)
-        elsif current_user.vehicle_owner?
-          parcels = Parcel.joins(trip: :vehicle).where(vehicles: { owner_id: current_user.id }).order(created_at: :desc)
-        else
-          parcels = Parcel.where("sender_phone = ? OR receiver_phone = ?", current_user.phone_number, current_user.phone_number).order(created_at: :desc)
-        end
+        parcels = parcels_accessibles.includes(trip: :vehicle).order(created_at: :desc)
 
         if params[:trip_id].present?
           parcels = parcels.where(trip_id: params[:trip_id])
@@ -20,14 +14,14 @@ module Api
           parcels = parcels.where(status: params[:status])
         end
 
-        render json: parcels.map { |p| serialize_parcel(p) }
+        render json: parcels.map { |p| serialize_parcel_for_user(p) }
       end
 
       def show
-        parcel = Parcel.find(params[:id])
-        render json: serialize_parcel(parcel)
+        parcel = parcels_accessibles.find(params[:id])
+        render json: serialize_parcel_for_user(parcel)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.parcel_not_found') }, status: :not_found
+        render json: { error: t("errors.parcel_not_found") }, status: :not_found
       end
 
       def track
@@ -36,10 +30,10 @@ module Api
         if parcel
           render json: {
             found: true,
-            parcel: serialize_parcel(parcel)
+            parcel: serialize_parcel_public(parcel)
           }
         else
-          render json: { found: false, error: t('errors.invalid_tracking') }, status: :not_found
+          render json: { found: false, error: t("errors.invalid_tracking") }, status: :not_found
         end
       end
 
@@ -52,7 +46,7 @@ module Api
 
         if parcel.save
           render json: {
-            message: t('success.parcel_created'),
+            message: t("success.parcel_created"),
             parcel: serialize_parcel(parcel)
           }, status: :created
         else
@@ -67,17 +61,39 @@ module Api
         parcel = Parcel.find(params[:id])
         if parcel.update(status: params[:status])
           render json: {
-            message: t('success.parcel_status_updated'),
+            message: t("success.parcel_status_updated"),
             parcel: serialize_parcel(parcel)
           }
         else
           render json: { error: parcel.errors.full_messages.join(", ") }, status: :unprocessable_entity
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.parcel_not_found') }, status: :not_found
+        render json: { error: t("errors.parcel_not_found") }, status: :not_found
       end
 
       private
+
+      def parcels_accessibles
+        if current_user.manager?
+          Parcel.all
+        elsif current_user.vehicle_owner?
+          Parcel.where(trip_id: Trip.joins(:vehicle).where(vehicles: { owner_id: current_user.id }))
+        else
+          Parcel.where(sender_phone: current_user.phone_number)
+                .or(Parcel.where(receiver_phone: current_user.phone_number))
+        end
+      end
+
+      # Le numéro saisi à l'inscription n'est pas vérifié : un voyageur ne
+      # reçoit donc que ce que montre déjà le suivi public.
+      def serialize_parcel_for_user(parcel)
+        current_user.passenger? ? serialize_parcel_public(parcel) : serialize_parcel(parcel)
+      end
+
+      # Un numéro de suivi circule de main en main : ni téléphone, ni CIN.
+      def serialize_parcel_public(parcel)
+        serialize_parcel(parcel).except(:sender_phone, :receiver_phone, :receiver_cin)
+      end
 
       def parcel_params
         params.require(:parcel).permit(

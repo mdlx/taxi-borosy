@@ -131,6 +131,16 @@ RSpec.describe "Api::V1::Reservations", type: :request do
       expect(erreur).not_to match(/translation missing/i)
     end
 
+    it "closes a departure whose time has passed, unless it is still boarding" do
+      trip.update_columns(departure_time: 10.minutes.ago)
+      reserver(%w[2])
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      trip.update_columns(status: "boarding")
+      reserver(%w[2])
+      expect(response).to have_http_status(:created)
+    end
+
     it "sells only until boarding" do
       trip.update!(status: "boarding")
       reserver(%w[2])

@@ -1,7 +1,7 @@
 module Api
   module V1
     class ReservationsController < ApplicationController
-      before_action :authenticate_user!, only: [:my_bookings, :pay_deposit, :cancel]
+      before_action :authenticate_user!, only: [ :my_bookings, :pay_deposit, :cancel ]
 
       rescue_from Reservation::OperationRefusee, ActiveRecord::RecordInvalid do |e|
         render json: { error: e.message }, status: :unprocessable_entity
@@ -16,7 +16,7 @@ module Api
         numeros = numeros_de_place
 
         if numeros.empty?
-          return render json: { error: t('errors.no_seat_selected') }, status: :unprocessable_entity
+          return render json: { error: t("errors.no_seat_selected") }, status: :unprocessable_entity
         end
 
         reservations = []
@@ -61,7 +61,7 @@ module Api
           reservations: reservations.map { |r| serialize_reservation(r) }
         }, status: :created
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.trip_not_found') }, status: :not_found
+        render json: { error: t("errors.trip_not_found") }, status: :not_found
       end
 
       def my_bookings
@@ -80,7 +80,7 @@ module Api
 
         render json: serialize_reservation(reservation, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.reservation_not_found') }, status: :not_found
+        render json: { error: t("errors.reservation_not_found") }, status: :not_found
       end
 
       def pay_deposit
@@ -92,19 +92,19 @@ module Api
         )
 
         render json: {
-          message: t('success.deposit_paid'),
+          message: t("success.deposit_paid"),
           reservation: serialize_reservation(reservation)
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.reservation_not_found') }, status: :not_found
+        render json: { error: t("errors.reservation_not_found") }, status: :not_found
       end
 
       def cancel
         reservation = reservations_accessibles.find(params[:id])
         reservation.cancel!
-        render json: { message: t('success.reservation_cancelled'), reservation: serialize_reservation(reservation) }
+        render json: { message: t("success.reservation_cancelled"), reservation: serialize_reservation(reservation) }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.reservation_not_found') }, status: :not_found
+        render json: { error: t("errors.reservation_not_found") }, status: :not_found
       end
 
       private
@@ -129,7 +129,7 @@ module Api
       end
 
       def message_succes(nombre)
-        t('success.reservation_created')
+        t("success.reservation_created")
       end
 
       # La transaction est annulée en bloc : on indique lesquelles ont manqué
@@ -140,9 +140,9 @@ module Api
                      .pluck(:seat_number)
 
         if prises.any?
-          t('errors.seats_taken', seats: prises.join(', '))
+          t("errors.seats_taken", seats: prises.join(", "))
         else
-          t('errors.reservation_failed')
+          t("errors.reservation_failed")
         end
       end
 
