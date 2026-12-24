@@ -35,6 +35,10 @@ module Backend
     config.i18n.default_locale = :fr
     config.i18n.fallbacks = [ :fr ]
 
+    # Tant que l'application ne sert qu'aux guichets, le public ne peut ni créer
+    # de compte ni réserver. OUVERT_AU_PUBLIC=true pour l'ouvrir.
+    config.x.ouvert_au_public = ENV["OUVERT_AU_PUBLIC"] == "true"
+
     # La connexion de démonstration ouvre un compte sans mot de passe, chef de
     # gare compris : fermée en production, sauf DEMO_LOGIN=true explicite.
     config.x.demo_login = !Rails.env.production? || ENV["DEMO_LOGIN"] == "true"

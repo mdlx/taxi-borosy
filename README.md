@@ -1,6 +1,8 @@
 # Taxi-Borosy 🇲🇬 (Transport Interurbain & Fret de Colis)
 
-Application complète de gestion et de réservation de Taxi-brousse à Madagascar avec 3 rôles distincts (**Voyageur / Passager**, **Propriétaire de véhicule**, **Chef de Gare / Manager**), plan de cabine interactif, validation par **acompte de 30%** obligatoire, et transport de colis.
+Application complète de gestion et de réservation de Taxi-brousse à Madagascar avec 3 rôles distincts (**Voyageur / Passager**, **Propriétaire de véhicule**, **Chef de Gare / Manager**), plan de cabine interactif, vente au guichet et transport de colis.
+
+> **État actuel : application réservée aux guichets.** Les inscriptions et la réservation en ligne sont fermées, et le prix entier se règle à la gare, sans acompte. Pour ouvrir au public : `OUVERT_AU_PUBLIC=true` côté API et `VITE_OUVERT_AU_PUBLIC=true` au build du frontend.
 
 ## Architecture
 
@@ -14,11 +16,11 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 
 ## 👥 Les 3 Rôles & Comptes Démo
 
-| Rôle | Email | Mot de passe | Rôle & Fonctionnalités |
+| Rôle | Mobile | Mot de passe | Rôle & Fonctionnalités |
 | :--- | :--- | :--- | :--- |
-| **👤 Voyageur (Passager)** | `passenger@taxiborosy.mg` | `password123` | Recherche de trajets, sélection de place sur plan, règlement de 30% d'acompte (MVola, Orange Money), QR Code billet, suivi colis |
-| **🚐 Propriétaire de Véhicule** | `owner1@taxiborosy.mg` | `password123` | Gestion de sa flotte (Sprinter, Minibus, 4x4), plan de sièges, consultation des départs assignés, manifeste des passagers, recettes |
-| **🏢 Chef de Gare (Manager)** | `manager@taxiborosy.mg` | `password123` | Programmation des départs, guichet d'embarquement (encaissement du solde de 70% et check-in), guichet colis & fret, tableau de bord |
+| **👤 Voyageur (Passager)** | `034 99 000 11` | `password123` | Suivi de colis ; recherche et réservation une fois l'application ouverte au public |
+| **🚐 Propriétaire de Véhicule** | `032 44 555 66` | `password123` | Gestion de sa flotte (Sprinter, Minibus, 4x4), plan de sièges, consultation des départs assignés, manifeste des passagers, recettes |
+| **🏢 Chef de Gare (Manager)** | `034 11 222 33` | `password123` | Programmation des départs, vente des places, encaissement et embarquement, véhicules, guichet colis & fret, tableau de bord |
 
 > 💡 **Démo en un clic** : en développement, une puce en haut de l'application bascule entre les 3 profils. Ces accès sans mot de passe sont **fermés en production** ; pour une démo publique, il faut `DEMO_LOGIN=true` côté API et `VITE_DEMO=true` au build du frontend.
 
@@ -62,25 +64,23 @@ Ouvrez votre navigateur sur `http://localhost:5173`.
 - **Bases** : quatre bases (principale, cache, queue, cable), créées au premier démarrage. Les seeds de démonstration n'y font rien.
 - **Premier chef de gare** (l'inscription publique ne le permet pas) :
   ```bash
-  EMAIL=… MOT_DE_PASSE=… PRENOM=… NOM=… TELEPHONE=… bin/rails chef_de_gare:creer
+  TELEPHONE=… MOT_DE_PASSE=… PRENOM=… NOM=… bin/rails chef_de_gare:creer
   ```
-
-> ⚠️ Le paiement Mobile Money est **simulé** : l'acompte est marqué réglé sans aucun débit. À brancher sur un opérateur avant d'ouvrir au public.
 
 ---
 
 ## 🎯 Fonctionnalités Clés Implémentées
 
-1. **Règle Métier Acompte 30% / Solde 70%** :
-   - Calcul automatique et transparent du tarif.
-   - 30% payé immédiatement par le passager (Mobile Money : MVola, Orange Money, Airtel Money).
-   - 70% restant dû à la gare routière, encaissé au guichet lors de l'embarquement.
+1. **Vente au guichet** :
+   - Une ou plusieurs places, payées en entier (espèces, MVola, Orange Money, Airtel Money) ou réservées sans encaisser.
+   - Un billet annulé indique la somme à rendre et remet la place en vente.
 2. **Plan de Cabine Interactif (Seat Map)** :
    - Mercedes Sprinter (19 places), Minibus HiAce (16 places), 4x4 (7 places).
    - Choix de la place avec mise à jour des places occupées en direct.
 3. **Manifeste & Guichet d'Embarquement** :
    - Liste des passagers par voyage avec calcul en temps réel des encaissements.
-   - Bouton guichet manager : *"Encaisser 70% & Embarquer"* en 1 clic.
+   - Encaisser, embarquer ou annuler en glissant une ligne ; scanner de QR code.
+   - Avancement du départ : embarquement, parti, terminé.
 4. **Transport & Suivi de Colis** :
    - Enregistrement au comptoir avec code unique `COLIS-XXXXXX`.
    - Suivi public en direct (Enregistré ➔ Chargé ➔ En route ➔ Arrivé ➔ Remis).

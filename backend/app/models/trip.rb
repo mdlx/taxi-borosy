@@ -12,10 +12,6 @@ class Trip < ApplicationRecord
   DUREE_PAR_DEFAUT = 6.hours
   # Au-delà, c'est une faute de frappe sur la date, pas un long trajet.
   DUREE_MAXIMALE = 48.hours
-  # L'acompte est ce qui est réellement encaissé : sous 300 Ar, aucun
-  # opérateur mobile money ne l'accepte. À 30 %, le tarif plancher est 1 000 Ar.
-  PART_ACOMPTE = 0.30
-  ACOMPTE_MINIMUM = 300
 
   before_validation :normaliser_les_villes
 
@@ -29,7 +25,6 @@ class Trip < ApplicationRecord
   validate :arrivee_apres_depart
   validate :duree_vraisemblable
   validate :villes_distinctes
-  validate :tarif_permet_un_acompte
   validate :vehicule_en_service, if: :horaire_ou_vehicule_touche?
   validate :vehicule_libre, if: :horaire_ou_vehicule_touche?
 
@@ -110,16 +105,6 @@ class Trip < ApplicationRecord
     if departure_city.casecmp?(arrival_city)
       errors.add(:base, "La ville d'arrivée doit différer de la ville de départ")
     end
-  end
-
-  def tarif_permet_un_acompte
-    return if price_per_seat.blank?
-
-    plancher = (ACOMPTE_MINIMUM / PART_ACOMPTE).ceil
-    return if price_per_seat >= plancher
-
-    errors.add(:base, "Le tarif doit atteindre #{plancher} Ar : en dessous, l'acompte de 30 % " \
-                      "descend sous le minimum encaissable par mobile money")
   end
 
   def vehicule_en_service

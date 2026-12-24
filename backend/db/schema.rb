@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_08_27_095344) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,7 +65,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_08_27_095344) do
     t.decimal "deposit_amount", precision: 10, scale: 2, null: false
     t.decimal "remaining_amount", precision: 10, scale: 2, null: false
     t.string "status", default: "pending", null: false
-    t.string "payment_status", default: "pending_deposit", null: false
+    t.string "payment_status", default: "unpaid", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["booking_code"], name: "index_reservations_on_booking_code", unique: true
@@ -93,7 +93,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_08_27_095344) do
   end
 
   create_table "users", force: :cascade do |t|
-    t.string "email", null: false
     t.string "password_digest", null: false
     t.string "first_name", null: false
     t.string "last_name", null: false
@@ -101,8 +100,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_08_27_095344) do
     t.string "role", default: "passenger", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["email"], name: "index_users_on_email", unique: true
-    t.index ["phone_number"], name: "index_users_on_phone_number"
+    t.index ["phone_number"], name: "index_users_on_phone_number", unique: true
     t.index ["role"], name: "index_users_on_role"
   end
 

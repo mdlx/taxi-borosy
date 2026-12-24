@@ -1,21 +1,23 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Reservations", type: :request do
-  def creer_compte(role, email)
-    User.create!(first_name: "A", last_name: "B", email: email, phone_number: "0340000000", password: "password123", role: role)
+  def creer_compte(role, numero)
+    User.create!(first_name: "A", last_name: "B", phone_number: numero, password: "password123", role: role)
   end
 
   def entetes(user)
     { "Authorization" => "Bearer #{JsonWebToken.encode(user_id: user.id)}" }
   end
 
-  let!(:manager) { creer_compte("manager", "gare_res@test.mg") }
-  let!(:owner) { creer_compte("vehicle_owner", "own_res@test.mg") }
-  let!(:voyageur) { creer_compte("passenger", "voyageur_res@test.mg") }
-  let!(:tiers) { creer_compte("passenger", "tiers_res@test.mg") }
+  before { allow(Rails.configuration.x).to receive(:ouvert_au_public).and_return(true) }
+
+  let!(:manager) { creer_compte("manager", "034 60 000 01") }
+  let!(:owner) { creer_compte("vehicle_owner", "034 60 000 02") }
+  let!(:voyageur) { creer_compte("passenger", "034 60 000 03") }
+  let!(:tiers) { creer_compte("passenger", "034 60 000 04") }
   let!(:vehicle) { Vehicle.create!(owner: owner, registration_number: "3131 TAB", brand: "Mercedes", model: "Sprinter", vehicle_type: "sprinter_19") }
   let!(:trip) { Trip.create!(vehicle: vehicle, created_by: manager, departure_city: "Antananarivo", arrival_city: "Toamasina", departure_time: 1.day.from_now, price_per_seat: 50000) }
-  let!(:reservation) { trip.reservations.create!(user: voyageur, seat_number: "1", passenger_name: "Faly", passenger_phone: "0341234567") }
+  let!(:reservation) { trip.reservations.create!(user: voyageur, seat_number: "1", passenger_name: "Faly", passenger_phone: "+261341234567") }
 
   def reserver(places, headers: {})
     post "/api/v1/trips/#{trip.id}/reservations",
@@ -65,35 +67,21 @@ RSpec.describe "Api::V1::Reservations", type: :request do
       expect(reservation.reload.status).to eq("pending")
     end
 
+    it "tells the counter how much to give back on a paid ticket" do
+      reservation.encaisser!
+      post "/api/v1/reservations/#{reservation.id}/cancel", headers: entetes(manager)
+
+      expect(JSON.parse(response.body)["refund_amount"]).to eq(50000.0)
+      expect(reservation.reload.payment_status).to eq("refunded")
+      expect(trip.reservations.total_encaisse).to eq(0)
+    end
+
     it "lets the passenger cancel, and the seat can be sold again" do
       post "/api/v1/reservations/#{reservation.id}/cancel", headers: entetes(voyageur)
       expect(response).to have_http_status(:ok)
 
       reserver(%w[1])
       expect(response).to have_http_status(:created)
-    end
-  end
-
-  describe "POST /api/v1/reservations/:id/pay_deposit" do
-    it "is reserved to the passenger and the manager" do
-      post "/api/v1/reservations/#{reservation.id}/pay_deposit"
-      expect(response).to have_http_status(:unauthorized)
-
-      post "/api/v1/reservations/#{reservation.id}/pay_deposit", headers: entetes(tiers)
-      expect(response).to have_http_status(:not_found)
-
-      post "/api/v1/reservations/#{reservation.id}/pay_deposit", headers: entetes(voyageur)
-      expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)["message"]).to include("30 % payé")
-    end
-
-    it "does not bring a cancelled ticket back to life" do
-      reservation.cancel!
-
-      post "/api/v1/reservations/#{reservation.id}/pay_deposit", headers: entetes(voyageur)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(reservation.reload.status).to eq("cancelled")
-      expect(reservation.payments).to be_empty
     end
   end
 
@@ -123,7 +111,8 @@ RSpec.describe "Api::V1::Reservations", type: :request do
     it "reports an unknown payment method in plain words and books nothing" do
       expect {
         post "/api/v1/trips/#{trip.id}/reservations",
-             params: { seat_numbers: %w[2], payment_method: "troc", reservation: { passenger_name: "Zo", passenger_phone: "0330000000" } }
+             params: { seat_numbers: %w[2], pay_now: true, payment_method: "troc", reservation: { passenger_name: "Zo", passenger_phone: "0330000000" } },
+             headers: entetes(manager)
       }.not_to change(Reservation, :count)
 
       expect(response).to have_http_status(:unprocessable_entity)
@@ -161,7 +150,7 @@ RSpec.describe "Api::V1::Reservations", type: :request do
 
       expect(JSON.parse(response.body)["seat_status_map"]["1"]).to eq("seat_number" => "1", "status" => "pending")
       expect(response.body).not_to include("Faly")
-      expect(response.body).not_to include("0341234567")
+      expect(response.body).not_to include("+261341234567")
     end
   end
 end

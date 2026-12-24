@@ -51,7 +51,7 @@
             <div class="min-w-0">
               <span class="lab">Place {{ billet.seat_number }}</span>
               <h2 class="truncate text-lg">{{ billet.passenger_name }}</h2>
-              <p class="num text-xs text-encre-500">{{ billet.passenger_phone }}</p>
+              <p class="num text-xs text-encre-500">{{ formaterTelephone(billet.passenger_phone) }}</p>
             </div>
             <StatusPill :statut="billet.status" type="reservation" />
           </div>
@@ -63,29 +63,37 @@
           </p>
 
           <SplitBar
-            :paye="dejaRegle"
+            :paye="billet.amount_paid"
             :total="billet.total_amount"
             class="mt-3.5"
-            :libelle-paye="soldeRegle ? 'Réglé en totalité ·' : 'Acompte réglé ·'"
+            libelle-paye="Payé ·"
             libelle-restant="Reste au guichet ·"
           />
 
           <div class="mt-4 flex flex-col gap-2">
             <button
-              v-if="resteAEncaisser"
+              v-if="peutEmbarquer"
               type="button"
               class="btn-primaire btn-large"
               :disabled="bookingsStore.loading"
-              @click="encaisser"
+              @click="billet.amount_due > 0 ? (choixOuvert = true) : encaisser()"
             >
               {{
                 bookingsStore.loading
                   ? 'Encaissement…'
-                  : `Encaisser ${formatPrix(billet.remaining_amount)} Ar et embarquer`
+                  : billet.amount_due > 0
+                    ? `Encaisser ${formatPrix(billet.amount_due)} Ar et embarquer`
+                    : 'Embarquer'
               }}
             </button>
+            <p
+              v-else-if="billet.status === 'cancelled'"
+              class="rounded-controle bg-encre-100 p-3 text-center text-sm text-brique-600"
+            >
+              Billet annulé · ne pas embarquer
+            </p>
             <p v-else class="rounded-controle bg-vetiver-100 p-3 text-center text-sm text-vetiver-700">
-              Solde réglé · passager à bord
+              Payé · passager à bord
             </p>
 
             <button type="button" class="btn-secondaire" @click="ouvrirGuichet">
@@ -103,6 +111,12 @@
       </ion-content>
     </ion-modal>
 
+    <ChoixPaiement
+      :montant="choixOuvert ? billet?.amount_due || 0 : 0"
+      @choisi="encaisser"
+      @ferme="choixOuvert = false"
+    />
+
     <ion-toast
       :is-open="!!message"
       :message="message"
@@ -118,11 +132,13 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { IonModal, IonContent, IonSpinner, IonToast } from '@ionic/vue'
+import ChoixPaiement from './ChoixPaiement.vue'
 import QrScanner from './QrScanner.vue'
 import SplitBar from './SplitBar.vue'
 import StatusPill from './StatusPill.vue'
 import { useBookingsStore } from '../stores/bookings'
 import { useParcelsStore } from '../stores/parcels'
+import { formaterTelephone } from '../services/telephone'
 
 const props = defineProps({
   ouvert: { type: Boolean, default: false },
@@ -186,19 +202,7 @@ async function traiter(texte) {
   }
 }
 
-const soldeRegle = computed(
-  () => billet.value?.payment_status === 'fully_paid' || billet.value?.status === 'boarded',
-)
-
-// Le montant restant reste inscrit sur le billet une fois perçu : sans cette
-// bascule, la barre annoncerait encore un solde dû à un passager déjà à bord.
-const dejaRegle = computed(() =>
-  soldeRegle.value ? billet.value?.total_amount : billet.value?.deposit_amount,
-)
-
-const resteAEncaisser = computed(
-  () => billet.value && Number(billet.value.remaining_amount) > 0 && billet.value.status !== 'boarded',
-)
+const peutEmbarquer = computed(() => ['pending', 'confirmed'].includes(billet.value?.status))
 
 const heureDepart = computed(() => {
   if (!billet.value?.trip?.departure_time) return ''
@@ -210,9 +214,11 @@ const heureDepart = computed(() => {
   })
 })
 
-async function encaisser() {
+const choixOuvert = ref(false)
+
+async function encaisser(paymentMethod) {
   try {
-    const data = await bookingsStore.collectRemainingAtDesk(billet.value.id, 'cash')
+    const data = await bookingsStore.encaisserAuGuichet(billet.value.id, { paymentMethod })
     message.value = data.message || 'Solde encaissé, passager embarqué.'
     billet.value = { ...billet.value, ...data.reservation }
     emit('encaisse', data.reservation)

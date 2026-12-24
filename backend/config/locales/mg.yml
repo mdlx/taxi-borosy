@@ -3,7 +3,7 @@ mg:
     unauthorized: "Tsy mahazo fiditra, midira aloha azafady"
     forbidden: "Tsy mahazo miditra amin'ity toerana ity"
     manager_only: "Ny tale-gara ihany no mahazo miditra"
-    wrong_credentials: "Diso ny adiresy email na teny miafina"
+    wrong_credentials: "Diso ny laharana finday na teny miafina"
     role_not_found: "Tsy hita ny mpampiasa amin'io andraikitra io"
     not_logged_in: "Tsy miditra"
     reservation_not_found: "Tsy hita ny fijanoana"
@@ -12,7 +12,6 @@ mg:
     vehicle_not_found: "Tsy hita ny fiara"
     parcel_not_found: "Tsy hita ny kolizy"
     no_seat_selected: "Tsy nisy toerana voafidy"
-    deposit_already_paid: "Efa naloana ny vola mialoha"
     already_boarded: "Tsy azo foana ny mpandeha efa niditra"
     invalid_booking_code: "Diso ny kaody fijanoana"
     invalid_tracking: "Diso ny laharan-kolizy"
@@ -24,14 +23,19 @@ mg:
     vehicle_has_reservations: "Ny %{brand} %{model} dia misy fijanoana %{count} mitohy amin'ny fiainga %{trips} : tsy azo ovana. Foano ireo tikéty na andraso ny fiainga ho vita."
     role_not_allowed: "Tsy azo sokafana amin'ny fisoratana anarana ity karazana kaonty ity"
     reservation_cancelled: "Efa nofoanana ity tikéty ity"
-    balance_already_paid: "Efa voaloa ny ambim-bolan'ity tikéty ity"
-    deposit_not_paid: "Mbola tsy voaloa ny vola mialoha amin'ity tikéty ity"
     trip_closed: "Tsy mandray famandrihana intsony ity fiainga ity"
     seat_unknown: "Tsy amidy ao amin'ity fiara ity ny toerana %{seat}"
+    phone_invalid: "Diso ny laharana finday. Ohatra : 034 12 345 67"
+    phone_taken: "Efa misy kaonty mampiasa io laharana io"
+    registration_closed: "Mbola tsy misokatra ny fisoratana anarana"
+    booking_closed: "Any amin'ny gisea no atao ny famandrihana amin'izao fotoana izao"
+    too_many_attempts: "Be loatra ny andrana. Avereno afaka minitra vitsivitsy."
+    already_paid: "Efa voaloa ity tikéty ity"
+    already_aboard: "Efa ao anaty fiara ity mpandeha ity"
 
   success:
+    collected: "Voasoratra ny fandoavana."
     reservation_created: "Voatahiry soa aman-tsara ny toerana!"
-    deposit_paid: "Lany ny 30% vola mialoha! Voamarina ny tikéty."
     boarded: "Niditra ny mpandeha ary voasoratra ny fandoavana feno."
     reservation_cancelled: "Voafoana soa aman-tsara ny fijanoana"
     parcel_created: "Voasoratra soa aman-tsara ny kolizy."
@@ -54,12 +58,6 @@ mg:
       models:
         user:
           attributes:
-            email:
-              blank: "Ilaina ny adiresy email"
-              taken: "Efa voasoratra ity email ity"
-              invalid: "Tsy mety ny email"
-            phone_number:
-              blank: "Ilaina ny laharana telefaona"
             password:
               too_short: "Tsy maintsy %{count} litera farafahakeliny ny teny miafina"
         vehicle:

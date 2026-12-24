@@ -29,8 +29,12 @@ apiClient.interceptors.response.use(
       // Don't auto-redirect if checking auth or on login page
       const isAuthRoute = window.location.pathname.includes('/login') || window.location.pathname.includes('/register')
       if (!isAuthRoute && !error.config.url.includes('/auth/me')) {
+        const etaitConnecte = !!localStorage.getItem('taxi_borosy_token')
         localStorage.removeItem('taxi_borosy_token')
         localStorage.removeItem('taxi_borosy_user')
+        // Session expirée : sans ce renvoi, l'écran restait ouvert et chaque
+        // action échouait sans dire pourquoi.
+        if (etaitConnecte) window.location.assign('/login')
       }
     }
     return Promise.reject(error)

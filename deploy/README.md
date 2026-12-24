@@ -19,7 +19,7 @@ export VM_HOST=utilisateur@serveur SSH_KEY=~/.ssh/cle
 5. Premier chef de gare, dans une session SSH sur le serveur :
    ```bash
    read -rs MOT_DE_PASSE && export MOT_DE_PASSE
-   docker exec -e MOT_DE_PASSE -e EMAIL=… -e PRENOM=… -e NOM=… -e TELEPHONE=… taxi-borosy-api bin/rails chef_de_gare:creer
+   docker exec -e MOT_DE_PASSE -e TELEPHONE=… -e PRENOM=… -e NOM=… taxi-borosy-api bin/rails chef_de_gare:creer
    ```
 6. Ajouter `taxi_borosy_production` à la liste de `/opt/sauvegarde/sauvegarde.sh`.
 

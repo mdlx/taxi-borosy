@@ -13,15 +13,15 @@
              ne disaient plus quelle était l'action attendue. -->
         <form class="flex flex-col gap-3.5" @submit.prevent="connecter">
           <label class="block">
-            <span class="lab mb-1.5">Adresse e-mail</span>
+            <span class="lab mb-1.5">Numéro de mobile</span>
             <input
-              v-model="email"
-              type="email"
-              class="champ"
+              v-model="telephone"
+              type="tel"
+              class="champ num"
               :class="authStore.error ? 'champ-erreur' : ''"
-              placeholder="vous@exemple.mg"
-              inputmode="email"
-              autocomplete="email"
+              placeholder="034 00 000 00"
+              inputmode="tel"
+              autocomplete="username"
               required
             />
           </label>
@@ -53,9 +53,13 @@
           </button>
         </form>
 
-        <p class="mt-3 text-center text-sm text-encre-500">
+        <p v-if="OUVERT_AU_PUBLIC" class="mt-3 text-center text-sm text-encre-500">
           Pas encore de compte ?
           <router-link to="/register" class="lien-inline font-semibold text-vetiver-600">S’inscrire</router-link>
+        </p>
+
+        <p v-else class="mt-3 text-center text-sm text-encre-500">
+          <router-link to="/track-parcel" class="lien-inline font-semibold text-vetiver-600">Suivre un colis</router-link>
         </p>
 
         <hr v-if="DEMO_ACTIVE" class="my-5 border-encre-200" />
@@ -72,7 +76,7 @@
           >
             <span class="min-w-0 flex-1">
               <b class="block text-sm font-semibold">{{ profil.libelle }}</b>
-              <span class="num block truncate text-xs text-encre-500">{{ profil.email }}</span>
+              <span class="num block truncate text-xs text-encre-500">{{ profil.telephone }}</span>
             </span>
             <span class="shrink-0 text-encre-500" aria-hidden="true">›</span>
           </button>
@@ -90,30 +94,25 @@ import AppHeader from '../../components/AppHeader.vue'
 import AppLogo from '../../components/AppLogo.vue'
 import { useAuthStore } from '../../stores/auth'
 import { DEMO_ACTIVE } from '../../services/demo'
+import { ACCUEILS, OUVERT_AU_PUBLIC } from '../../services/acces'
 
 const authStore = useAuthStore()
 const router = useRouter()
 
-const email = ref('')
+const telephone = ref('')
 const motDePasse = ref('')
 const afficherMotDePasse = ref(false)
 
 const PROFILS = [
-  { role: 'passenger', libelle: 'Voyageur', email: 'passenger@taxiborosy.mg' },
-  { role: 'vehicle_owner', libelle: 'Propriétaire de véhicule', email: 'owner1@taxiborosy.mg' },
-  { role: 'manager', libelle: 'Chef de gare', email: 'manager@taxiborosy.mg' },
+  { role: 'passenger', libelle: 'Voyageur', telephone: '034 99 000 11' },
+  { role: 'vehicle_owner', libelle: 'Propriétaire de véhicule', telephone: '032 44 555 66' },
+  { role: 'manager', libelle: 'Chef de gare', telephone: '034 11 222 33' },
 ]
-
-const ACCUEILS = {
-  manager: '/manager/dashboard',
-  vehicle_owner: '/owner/fleet',
-  passenger: '/search',
-}
 
 async function connecter() {
   try {
-    const data = await authStore.login(email.value, motDePasse.value)
-    router.push(ACCUEILS[data.user.role] || '/search')
+    const data = await authStore.login(telephone.value, motDePasse.value)
+    router.push(ACCUEILS[data.user.role])
   } catch {
     // authStore.error porte le message affiché sous les champs.
   }
@@ -122,7 +121,7 @@ async function connecter() {
 async function connexionDemo(role) {
   try {
     const data = await authStore.quickDemoLogin(role)
-    router.push(ACCUEILS[data.user.role] || '/search')
+    router.push(ACCUEILS[data.user.role])
   } catch {
     // idem
   }

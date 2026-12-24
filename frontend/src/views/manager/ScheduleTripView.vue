@@ -87,7 +87,7 @@
               v-model.number="form.price_per_seat"
               type="number"
               step="500"
-              :min="TARIF_PLANCHER"
+              min="500"
               class="champ num text-base"
               required
             />
@@ -107,19 +107,10 @@
                 {{ form.departure_city || 'Départ' }} → {{ form.arrival_city || 'Arrivée' }}
               </p>
               <p class="num text-xs text-encre-500">{{ apercuVehicule }}</p>
-              <SplitBar
-                :paye="acompte"
-                :total="form.price_per_seat || 0"
-                class="mt-2.5"
-                taille="fin"
-                libelle-paye="Acompte ·"
-                libelle-restant="À la gare ·"
-              />
             </div>
             <p class="mt-2.5 text-xs text-encre-500">
               Véhicule plein :
-              <b class="num text-encre-950">{{ formatPrix(recetteMax) }} Ar</b>,
-              dont <span class="num">{{ formatPrix(acomptesMax) }} Ar</span> d’acomptes en ligne.
+              <b class="num text-encre-950">{{ formatPrix(recetteMax) }} Ar</b>.
             </p>
           </div>
 
@@ -144,11 +135,10 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted, watch } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { IonPage, IonContent, IonFooter } from '@ionic/vue'
+import { IonPage, IonContent, IonFooter, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
-import SplitBar from '../../components/SplitBar.vue'
 import { useVehiclesStore } from '../../stores/vehicles'
 import { useTripsStore } from '../../stores/trips'
 
@@ -157,9 +147,6 @@ const tripsStore = useTripsStore()
 const router = useRouter()
 const erreur = ref('')
 
-// L'acompte de 30 % est ce qui est réellement encaissé : sous 300 Ar, aucun
-// opérateur mobile money ne l'accepte. Le serveur applique le même plancher.
-const TARIF_PLANCHER = 1000
 const DUREE_PAR_DEFAUT = 6
 
 const form = reactive({
@@ -181,7 +168,7 @@ const erreurs = reactive({
   price_per_seat: '',
 })
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   // Les départs déjà programmés servent à repérer un véhicule déjà engagé.
   await Promise.all([
     vehiclesStore.fetchVehicles(),
@@ -262,9 +249,7 @@ const apercuVehicule = computed(() => {
   return `${v.brand} ${v.model} · ${v.total_seats} places`
 })
 
-const acompte = computed(() => Math.round((form.price_per_seat || 0) * 0.3))
 const recetteMax = computed(() => (form.price_per_seat || 0) * (vehiculeChoisi.value?.total_seats || 0))
-const acomptesMax = computed(() => Math.round(recetteMax.value * 0.3))
 
 // Les mêmes règles que le modèle, dites avant l'aller-retour serveur plutôt
 // qu'après. Le serveur reste l'autorité : il revérifie tout.
@@ -297,9 +282,7 @@ function valider() {
     !heures || heures < 1 || heures > 24 ? 'Entre 1 et 24 heures.' : ''
 
   erreurs.price_per_seat =
-    Number(form.price_per_seat) >= TARIF_PLANCHER
-      ? ''
-      : `Minimum ${TARIF_PLANCHER} Ar : en dessous, l’acompte de 30 % n’est pas encaissable.`
+    Number(form.price_per_seat) > 0 ? '' : 'Indiquez le tarif d’une place.'
 
   return !Object.values(erreurs).some(Boolean)
 }

@@ -14,7 +14,7 @@
       <div v-else-if="billets.length === 0" class="px-6 py-12 text-center">
         <p class="text-sm font-semibold">Aucun billet pour le moment</p>
         <p class="mt-1 text-xs text-encre-500">
-          Réservez une place avec 30 % d’acompte, le solde se règle à la gare.
+          Réservez une place, puis réglez-la à la gare.
         </p>
         <router-link to="/search" class="btn-primaire mt-4">Trouver un départ</router-link>
       </div>
@@ -42,11 +42,11 @@
             </p>
 
             <SplitBar
-              :paye="b.deposit_amount"
-              :total="b.deposit_amount + b.remaining_amount"
+              :paye="b.amount_paid"
+              :total="b.total_amount"
               class="mt-3"
               taille="fin"
-              libelle-paye="Acompte réglé ·"
+              libelle-paye="Payé ·"
               libelle-restant="À préparer ·"
             />
           </div>

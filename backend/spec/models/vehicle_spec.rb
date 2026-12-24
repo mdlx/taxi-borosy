@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Vehicle, type: :model do
-  let(:owner) { User.create!(first_name: "Owner", last_name: "Test", email: "owner@test.mg", phone_number: "0320000000", password: "password", role: "vehicle_owner") }
+  let(:owner) { User.create!(first_name: "Owner", last_name: "Test", phone_number: "+261347000010", password: "password", role: "vehicle_owner") }
 
   it "generates default seat layout on creation for sprinter_19" do
     vehicle = Vehicle.create!(
@@ -29,7 +29,7 @@ RSpec.describe Vehicle, type: :model do
   end
 
   describe "#modifiable?" do
-    let(:manager) { User.create!(first_name: "M", last_name: "T", email: "m@test.mg", phone_number: "0340000001", password: "password", role: "manager") }
+    let(:manager) { User.create!(first_name: "M", last_name: "T", phone_number: "+261347000011", password: "password", role: "manager") }
     let(:vehicle) { Vehicle.create!(owner: owner, registration_number: "9090 TAZ", brand: "VW", model: "Crafter", vehicle_type: "sprinter_19") }
     let(:trip) { Trip.create!(vehicle: vehicle, created_by: manager, departure_city: "Antananarivo", arrival_city: "Mahajanga", departure_time: 1.day.from_now, price_per_seat: 50000) }
 

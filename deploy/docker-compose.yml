@@ -19,6 +19,7 @@ services:
       DATABASE_USERNAME: taxi_borosy
       DATABASE_NAME_PRODUCTION: taxi_borosy_production
       SOLID_QUEUE_IN_PUMA: "1"
+      OUVERT_AU_PUBLIC: "false" # guichets seulement ; à ouvrir avec VITE_OUVERT_AU_PUBLIC
     # Commande exacte attendue par bin/docker-entrypoint pour lancer db:prepare.
     command: ["./bin/rails", "server"]
     mem_limit: 768m

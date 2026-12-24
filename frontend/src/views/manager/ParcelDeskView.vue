@@ -186,7 +186,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import {
   IonPage,
   IonContent,
@@ -197,6 +197,7 @@ import {
   IonSegmentButton,
   IonLabel,
   IonSpinner,
+  onIonViewWillEnter,
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
 import QrcodeVue from 'qrcode.vue'
@@ -240,7 +241,7 @@ const form = reactive({
   price: 20000,
 })
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   await Promise.all([parcelsStore.fetchParcels(), tripsStore.fetchTrips(), tripsStore.fetchCities()])
 })
 

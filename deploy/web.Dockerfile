@@ -5,6 +5,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 ENV VITE_API_URL=/api/v1
+# À passer à true en même temps que OUVERT_AU_PUBLIC dans docker-compose.yml.
+ENV VITE_OUVERT_AU_PUBLIC=false
 RUN npm run build
 
 FROM nginx:alpine

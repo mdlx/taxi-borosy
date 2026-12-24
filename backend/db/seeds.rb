@@ -20,7 +20,6 @@ ActiveRecord::Base.transaction do
   manager = User.create!(
     first_name: "Jean",
     last_name: "Rakotomalala",
-    email: "manager@taxiborosy.mg",
     phone_number: "+261 34 11 222 33",
     password: "password123",
     role: "manager"
@@ -29,7 +28,6 @@ ActiveRecord::Base.transaction do
   owner1 = User.create!(
     first_name: "Hery",
     last_name: "Ranaivo",
-    email: "owner1@taxiborosy.mg",
     phone_number: "+261 32 44 555 66",
     password: "password123",
     role: "vehicle_owner"
@@ -38,7 +36,6 @@ ActiveRecord::Base.transaction do
   owner2 = User.create!(
     first_name: "Andry",
     last_name: "Rajaonarivelo",
-    email: "owner2@taxiborosy.mg",
     phone_number: "+261 33 77 888 99",
     password: "password123",
     role: "vehicle_owner"
@@ -47,7 +44,6 @@ ActiveRecord::Base.transaction do
   passenger = User.create!(
     first_name: "Faly",
     last_name: "Rasolofo",
-    email: "passenger@taxiborosy.mg",
     phone_number: "+261 34 99 000 11",
     password: "password123",
     role: "passenger"
@@ -147,7 +143,7 @@ ActiveRecord::Base.transaction do
     notes: "Trajet direct 4x4 tout confort"
   )
 
-  puts "Creating Reservations with 30% advance deposit..."
+  puts "Creating Reservations..."
   # Passenger booked seat 1 on Trip 1
   res1 = trip1.reservations.create!(
     user: passenger,
@@ -156,7 +152,7 @@ ActiveRecord::Base.transaction do
     passenger_phone: "+261 34 99 000 11",
     passenger_cin: "101 221 445 612"
   )
-  res1.confirm_deposit!(payment_method: "mvola", transaction_ref: "MVOLA-882190")
+  res1.encaisser!(payment_method: "mvola", transaction_ref: "MVOLA-882190")
 
   # Other passengers
   res2 = trip1.reservations.create!(
@@ -165,7 +161,7 @@ ActiveRecord::Base.transaction do
     passenger_phone: "+261 32 11 234 56",
     passenger_cin: "101 554 892 110"
   )
-  res2.confirm_deposit!(payment_method: "orange_money", transaction_ref: "OM-773124")
+  res2.encaisser!(payment_method: "orange_money", transaction_ref: "OM-773124")
 
   res3 = trip1.reservations.create!(
     seat_number: "4",
@@ -173,17 +169,17 @@ ActiveRecord::Base.transaction do
     passenger_phone: "+261 33 05 918 27",
     passenger_cin: "101 992 314 556"
   )
-  res3.confirm_deposit!(payment_method: "airtel_money", transaction_ref: "AM-551982")
+  res3.encaisser!(payment_method: "airtel_money", transaction_ref: "AM-551982")
 
-  # On Trip 3 (boarding), seat 1 already boarded with 70% balance paid
+  # On Trip 3 (boarding), seat 1 already boarded
   res_boarded = trip3.reservations.create!(
     seat_number: "1",
     passenger_name: "Tahina Randria",
     passenger_phone: "+261 34 77 111 22",
     passenger_cin: "201 445 119 883"
   )
-  res_boarded.confirm_deposit!(payment_method: "mvola", transaction_ref: "MVOLA-339911")
-  res_boarded.collect_remaining_and_board!(payment_method: "cash", collected_by: manager, transaction_ref: "CASH-GUICHET-01")
+  res_boarded.encaisser!(payment_method: "mvola", transaction_ref: "MVOLA-339911")
+  res_boarded.encaisser!(embarquer: true)
 
   puts "Creating Parcels..."
   Parcel.create!(

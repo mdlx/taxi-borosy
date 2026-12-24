@@ -67,6 +67,12 @@ export const useTripsStore = defineStore('trips', {
       }
     },
 
+    async changerStatut(id, status) {
+      const response = await apiClient.patch(`/trips/${id}`, { trip: { status } })
+      if (this.manifest?.trip?.id === id) this.manifest.trip = response.data
+      return response.data
+    },
+
     async cancelTrip(id) {
       try {
         const response = await apiClient.delete(`/trips/${id}`)

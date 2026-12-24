@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Vehicles", type: :request do
-  let!(:owner) { User.create!(first_name: "Owner", last_name: "Fleet", email: "fleet@taxi.mg", phone_number: "0320000000", password: "password", role: "vehicle_owner") }
+  let!(:owner) { User.create!(first_name: "Owner", last_name: "Fleet", phone_number: "+261347000005", password: "password", role: "vehicle_owner") }
   let(:owner_token) { JsonWebToken.encode(user_id: owner.id) }
 
   describe "POST /api/v1/vehicles" do
@@ -36,7 +36,7 @@ RSpec.describe "Api::V1::Vehicles", type: :request do
   end
 
   describe "editing a vehicle that already carries tickets" do
-    let!(:manager) { User.create!(first_name: "Mgr", last_name: "Gare", email: "gare@taxi.mg", phone_number: "0340000009", password: "password", role: "manager") }
+    let!(:manager) { User.create!(first_name: "Mgr", last_name: "Gare", phone_number: "+261347000006", password: "password", role: "manager") }
     let!(:vehicle) { Vehicle.create!(owner: owner, registration_number: "4242 TAG", brand: "VW", model: "Crafter", vehicle_type: "sprinter_19") }
     let!(:trip) { Trip.create!(vehicle: vehicle, created_by: manager, departure_city: "Antananarivo", arrival_city: "Toliara", departure_time: 2.days.from_now, price_per_seat: 60000) }
     let(:entetes) { { "Authorization" => "Bearer #{owner_token}" } }

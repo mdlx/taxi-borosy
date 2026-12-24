@@ -7,7 +7,9 @@ class Reservation < ApplicationRecord
   has_many :payments, dependent: :destroy
 
   STATUSES = %w[pending confirmed boarded cancelled].freeze
-  PAYMENT_STATUSES = %w[pending_deposit deposit_paid fully_paid refunded].freeze
+  # deposit_paid ne se crée plus : l'acompte est désactivé. L'état subsiste pour
+  # les billets vendus avant, dont le solde reste à encaisser.
+  PAYMENT_STATUSES = %w[unpaid deposit_paid fully_paid refunded].freeze
 
   validates :seat_number, :passenger_name, :passenger_phone, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -18,56 +20,73 @@ class Reservation < ApplicationRecord
   validate :seat_must_be_available, on: :create
 
   before_validation :compute_amounts, on: :create
+  before_validation { self.passenger_phone = PhoneNumber.tidy(passenger_phone) }
   before_validation :generate_booking_code, on: :create
 
-  # Les trois opérations ci-dessous verrouillent la ligne avant d'en vérifier
-  # l'état : deux appels simultanés ne peuvent pas passer le même contrôle.
-  def confirm_deposit!(payment_method: "mvola", transaction_ref: nil, collected_by: nil)
-    with_lock do
-      refuser!("reservation_cancelled") if status == "cancelled"
-      refuser!("deposit_already_paid") unless payment_status == "pending_deposit"
+  scope :actives, -> { where.not(status: "cancelled") }
 
-      update!(
-        status: "confirmed",
-        payment_status: "deposit_paid"
-      )
-      payments.create!(
-        amount: deposit_amount,
-        payment_type: "deposit_30",
-        payment_method: payment_method,
-        transaction_ref: transaction_ref || "DEP-#{SecureRandom.hex(4).upcase}",
-        collected_by: collected_by,
-        status: "completed"
-      )
+  # Ces deux sommes s'appliquent à n'importe quelle sélection de billets.
+  def self.total_encaisse
+    where(payment_status: %w[deposit_paid fully_paid]).sum(:deposit_amount) +
+      where(payment_status: "fully_paid").sum(:remaining_amount)
+  end
+
+  def self.total_a_encaisser
+    actives.where(payment_status: "unpaid").sum(:total_amount) +
+      actives.where(payment_status: "deposit_paid").sum(:remaining_amount)
+  end
+
+  def amount_due
+    return 0 if status == "cancelled"
+
+    case payment_status
+    when "unpaid" then total_amount
+    when "deposit_paid" then remaining_amount
+    else 0
     end
   end
 
-  def collect_remaining_and_board!(payment_method: "cash", collected_by: nil, transaction_ref: nil)
-    with_lock do
-      refuser!("reservation_cancelled") if status == "cancelled"
-      refuser!("balance_already_paid") if status == "boarded" || payment_status == "fully_paid"
-      refuser!("deposit_not_paid") unless payment_status == "deposit_paid"
-
-      update!(
-        status: "boarded",
-        payment_status: "fully_paid"
-      )
-      payments.create!(
-        amount: remaining_amount,
-        payment_type: "remaining_70",
-        payment_method: payment_method,
-        transaction_ref: transaction_ref || "BAL-#{SecureRandom.hex(4).upcase}",
-        collected_by: collected_by,
-        status: "completed"
-      )
+  def amount_paid
+    case payment_status
+    when "fully_paid" then total_amount
+    when "deposit_paid" then deposit_amount
+    else 0
     end
   end
 
+  # Encaisse ce qui reste dû et, si demandé, embarque. Un billet déjà payé
+  # s'embarque sans nouvel encaissement. La ligne est verrouillée avant d'en
+  # vérifier l'état : deux appels simultanés n'encaissent qu'une fois.
+  def encaisser!(payment_method: "cash", collected_by: nil, transaction_ref: nil, embarquer: false)
+    with_lock do
+      refuser!("reservation_cancelled") if status == "cancelled"
+      refuser!("already_aboard") if status == "boarded"
+
+      du = amount_due
+      refuser!("already_paid") if du.zero? && !embarquer
+
+      if du.positive?
+        payments.create!(
+          amount: du,
+          payment_type: payment_status == "unpaid" ? "full" : "remaining_70",
+          payment_method: payment_method,
+          transaction_ref: transaction_ref.presence || "GUICHET-#{SecureRandom.hex(4).upcase}",
+          collected_by: collected_by,
+          status: "completed"
+        )
+      end
+      update!(status: embarquer ? "boarded" : "confirmed", payment_status: "fully_paid")
+    end
+  end
+
+  # Renvoie la somme à rendre au voyageur.
   def cancel!
     with_lock do
       refuser!("already_boarded") if status == "boarded"
 
-      update!(status: "cancelled")
+      rembourse = amount_paid
+      update!(status: "cancelled", payment_status: rembourse.positive? ? "refunded" : payment_status)
+      rembourse
     end
   end
 
@@ -80,8 +99,8 @@ class Reservation < ApplicationRecord
   def compute_amounts
     if trip.present?
       self.total_amount ||= trip.price_per_seat
-      self.deposit_amount = (total_amount * 0.30).round(2)
-      self.remaining_amount = (total_amount - deposit_amount).round(2)
+      self.deposit_amount = 0
+      self.remaining_amount = total_amount
     end
   end
 

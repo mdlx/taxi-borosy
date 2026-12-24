@@ -33,8 +33,8 @@ export const useBookingsStore = defineStore('bookings', {
             passenger_phone: bookingData.passengerPhone,
             passenger_cin: bookingData.passengerCin,
           },
-          pay_now: bookingData.payNow ?? true,
-          payment_method: bookingData.paymentMethod || 'mvola',
+          pay_now: bookingData.payNow ?? false,
+          payment_method: bookingData.paymentMethod || 'cash',
           transaction_ref: bookingData.transactionRef
         })
         this.currentBooking = response.data.reservation
@@ -66,22 +66,6 @@ export const useBookingsStore = defineStore('bookings', {
       }
     },
 
-    async payDeposit(reservationId, paymentMethod = 'mvola') {
-      this.loading = true
-      try {
-        const response = await apiClient.post(`/reservations/${reservationId}/pay_deposit`, { payment_method: paymentMethod })
-        const index = this.myBookings.findIndex(b => b.id === reservationId)
-        if (index !== -1) {
-          this.myBookings[index] = response.data.reservation
-        }
-        return response.data
-      } catch (err) {
-        throw err
-      } finally {
-        this.loading = false
-      }
-    },
-
     async cancelBooking(reservationId) {
       try {
         const response = await apiClient.post(`/reservations/${reservationId}/cancel`)
@@ -103,19 +87,19 @@ export const useBookingsStore = defineStore('bookings', {
       return response.data.reservation
     },
 
-    async collectRemainingAtDesk(reservationId, paymentMethod = 'cash') {
+    /** Encaisse le solde dû ; `embarquer: false` pour un paiement d'avance. */
+    async encaisserAuGuichet(reservationId, { paymentMethod = 'cash', embarquer = true } = {}) {
       this.loading = true
       try {
         const response = await apiClient.post('/checkin/collect_remaining', {
           reservation_id: reservationId,
-          payment_method: paymentMethod
+          payment_method: paymentMethod,
+          board: embarquer,
         })
         return response.data
-      } catch (err) {
-        throw err
       } finally {
         this.loading = false
       }
-    }
+    },
   }
 })

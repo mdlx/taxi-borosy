@@ -50,7 +50,6 @@ export default {
     login_title: 'Connexion',
     register_title: 'Créer un compte',
     tagline: 'Places et colis sur les lignes nationales',
-    email: 'Adresse e-mail',
     password: 'Mot de passe',
     show_password: 'Afficher',
     hide_password: 'Masquer',

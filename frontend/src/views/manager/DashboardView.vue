@@ -98,8 +98,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { IonPage, IonContent, IonSpinner, IonRefresher, IonRefresherContent } from '@ionic/vue'
+import { ref, computed } from 'vue'
+import { IonPage, IonContent, IonSpinner, IonRefresher, IonRefresherContent, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import ScanBillet from '../../components/ScanBillet.vue'
 import SplitBar from '../../components/SplitBar.vue'
@@ -111,7 +111,7 @@ const tripsStore = useTripsStore()
 const stats = ref(null)
 const scanOuvert = ref(false)
 
-onMounted(charger)
+onIonViewWillEnter(charger)
 
 async function charger() {
   const [reponse] = await Promise.all([apiClient.get('/stats/overview'), tripsStore.fetchTrips()])

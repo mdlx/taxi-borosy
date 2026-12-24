@@ -15,7 +15,7 @@
           <div class="num text-[1.75rem] font-semibold leading-tight tracking-tight">
             {{ formatPrix(stats.revenue_earned) }}
           </div>
-          <p class="mt-0.5 text-xs text-encre-500">ariary, acomptes et soldes confondus</p>
+          <p class="mt-0.5 text-xs text-encre-500">ariary encaissés au guichet</p>
           <SplitBar
             :paye="stats.revenue_earned || 0"
             :total="(stats.revenue_earned || 0) + (stats.pending_revenue || 0)"
@@ -70,8 +70,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { IonPage, IonContent, IonSpinner } from '@ionic/vue'
+import { ref, computed } from 'vue'
+import { IonPage, IonContent, IonSpinner, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import SplitBar from '../../components/SplitBar.vue'
 import OccupancyGauge from '../../components/OccupancyGauge.vue'
@@ -79,7 +79,7 @@ import apiClient from '../../services/api'
 
 const stats = ref(null)
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   const reponse = await apiClient.get('/stats/overview')
   stats.value = reponse.data
 })

@@ -1,17 +1,25 @@
 module Api
   module V1
     class ReservationsController < ApplicationController
-      before_action :authenticate_user!, only: [ :my_bookings, :pay_deposit, :cancel ]
+      before_action :authenticate_user!, only: [ :my_bookings, :cancel ]
 
       rescue_from Reservation::OperationRefusee, ActiveRecord::RecordInvalid do |e|
         render json: { error: e.message }, status: :unprocessable_entity
       end
 
+      # Au guichet, `pay_now` encaisse le prix entier ; sinon la place est
+      # retenue et se règle à la gare. Un voyageur ne peut que retenir une place :
+      # lui seul ne peut pas déclarer un billet payé.
+      #
       # Accepte une place (seat_number) ou plusieurs (seat_numbers), pour un
       # groupe qui voyage ensemble. Les places d'un même groupe sont réservées
       # dans une seule transaction : sans cela, une place prise entre deux
       # appels laisserait le groupe avec deux sièges sur trois, déjà payés.
       def create
+        unless Rails.configuration.x.ouvert_au_public || current_user&.manager?
+          return render json: { error: t("errors.booking_closed") }, status: :forbidden
+        end
+
         trip = Trip.find(params[:trip_id])
         numeros = numeros_de_place
 
@@ -31,18 +39,18 @@ module Api
             reservation = trip.reservations.build(
               reservation_params.merge(seat_number: numero)
             )
-            reservation.user = current_user if current_user
+            reservation.user = current_user if current_user && !current_user.manager?
 
             unless reservation.save
               motif = reservation.errors[:base].first
               raise ActiveRecord::Rollback
             end
 
-            if params[:pay_now] != false
-              reservation.confirm_deposit!(
-                payment_method: params[:payment_method] || "mvola",
+            if current_user&.manager? && ActiveModel::Type::Boolean.new.cast(params[:pay_now])
+              reservation.encaisser!(
+                payment_method: params[:payment_method] || "cash",
                 transaction_ref: params[:transaction_ref],
-                collected_by: current_user&.manager? ? current_user : nil
+                collected_by: current_user
               )
             end
 
@@ -83,26 +91,10 @@ module Api
         render json: { error: t("errors.reservation_not_found") }, status: :not_found
       end
 
-      def pay_deposit
-        reservation = reservations_accessibles.find(params[:id])
-        reservation.confirm_deposit!(
-          payment_method: params[:payment_method] || "mvola",
-          transaction_ref: params[:transaction_ref],
-          collected_by: current_user.manager? ? current_user : nil
-        )
-
-        render json: {
-          message: t("success.deposit_paid"),
-          reservation: serialize_reservation(reservation)
-        }
-      rescue ActiveRecord::RecordNotFound
-        render json: { error: t("errors.reservation_not_found") }, status: :not_found
-      end
-
       def cancel
         reservation = reservations_accessibles.find(params[:id])
-        reservation.cancel!
-        render json: { message: t("success.reservation_cancelled"), reservation: serialize_reservation(reservation) }
+        rembourse = reservation.cancel!
+        render json: { message: t("success.reservation_cancelled"), refund_amount: rembourse.to_f, reservation: serialize_reservation(reservation) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.reservation_not_found") }, status: :not_found
       end
@@ -155,8 +147,8 @@ module Api
           passenger_phone: reservation.passenger_phone,
           passenger_cin: reservation.passenger_cin,
           total_amount: reservation.total_amount.to_f,
-          deposit_amount: reservation.deposit_amount.to_f,
-          remaining_amount: reservation.remaining_amount.to_f,
+          amount_paid: reservation.amount_paid.to_f,
+          amount_due: reservation.amount_due.to_f,
           status: reservation.status,
           payment_status: reservation.payment_status,
           created_at: reservation.created_at,

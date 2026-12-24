@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import {
   IonPage,
   IonContent,
@@ -65,6 +65,7 @@ import {
   IonSpinner,
   IonRefresher,
   IonRefresherContent,
+  onIonViewWillEnter,
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
 import AppHeader from '../../components/AppHeader.vue'
@@ -74,7 +75,7 @@ import { useTripsStore } from '../../stores/trips'
 const tripsStore = useTripsStore()
 const filtre = ref('aujourdhui')
 
-onMounted(() => tripsStore.fetchTrips())
+onIonViewWillEnter(() => tripsStore.fetchTrips())
 
 async function rafraichir(event) {
   await tripsStore.fetchTrips()

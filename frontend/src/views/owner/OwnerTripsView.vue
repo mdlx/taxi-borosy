@@ -37,15 +37,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
-import { IonPage, IonContent, IonSpinner, IonRefresher, IonRefresherContent } from '@ionic/vue'
+import { computed } from 'vue'
+import { IonPage, IonContent, IonSpinner, IonRefresher, IonRefresherContent, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import DepartureItem from '../../components/DepartureItem.vue'
 import { useTripsStore } from '../../stores/trips'
 
 const tripsStore = useTripsStore()
 
-onMounted(() => tripsStore.fetchTrips({ my_trips: true }))
+onIonViewWillEnter(() => tripsStore.fetchTrips({ my_trips: true }))
 
 async function rafraichir(event) {
   await tripsStore.fetchTrips({ my_trips: true })
