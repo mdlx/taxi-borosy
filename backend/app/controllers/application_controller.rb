@@ -1,4 +1,8 @@
 class ApplicationController < ActionController::API
+  # ActionController::API, contrairement à ActionController::Base, ne fournit
+  # pas `t` : sans cette inclusion, chaque message traduit lève NoMethodError.
+  include AbstractController::Translation
+
   before_action :set_current_user_from_token
   before_action :set_locale
 
