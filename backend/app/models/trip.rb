@@ -35,6 +35,13 @@ class Trip < ApplicationRecord
 
   scope :active_departures, -> { where.not(status: "cancelled").order(departure_time: :asc) }
 
+  # On vend jusqu'à l'heure prévue, ou au-delà tant que l'embarquement dure :
+  # un taxi-brousse part souvent en retard. Un départ parti, clos ou annulé ne
+  # se réserve plus.
+  def reservable?
+    status == "boarding" || (status == "scheduled" && departure_time.present? && departure_time.future?)
+  end
+
   def active_reservations
     reservations.where(status: %w[pending confirmed boarded])
   end
@@ -42,7 +49,7 @@ class Trip < ApplicationRecord
   def available_seats_count
     total = vehicle&.total_seats || 0
     reserved = active_reservations.count
-    [total - reserved, 0].max
+    [ total - reserved, 0 ].max
   end
 
   # Fin d'engagement du véhicule, heure d'arrivée saisie ou durée supposée.
@@ -52,18 +59,14 @@ class Trip < ApplicationRecord
     estimated_arrival_time || departure_time + DUREE_PAR_DEFAUT
   end
 
+  # Consultable sans connexion : l'état des places, jamais l'identité ni le
+  # téléphone de ceux qui les occupent. Le guichet passe par le manifeste.
   def seat_status_map
     res_map = {}
     active_reservations.each do |res|
       res_map[res.seat_number] = {
-        reservation_id: res.id,
         seat_number: res.seat_number,
-        status: res.status, # pending, confirmed, boarded
-        payment_status: res.payment_status,
-        passenger_name: res.passenger_name,
-        passenger_phone: res.passenger_phone,
-        deposit_amount: res.deposit_amount,
-        remaining_amount: res.remaining_amount
+        status: res.status # pending, confirmed, boarded
       }
     end
     res_map

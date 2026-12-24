@@ -1,7 +1,8 @@
 <template>
-  <!-- Outil de démonstration : une puce discrète, plus un bandeau en dégradé
-       occupant la position la plus visible de l'application. -->
+  <!-- Compte courant : une puce discrète, d'où l'on se déconnecte et, en
+       démonstration, d'où l'on change de profil. -->
   <button
+    v-if="DEMO_ACTIVE || authStore.isAuthenticated"
     type="button"
     class="mr-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-controle
            border border-encre-200 bg-encre-100 px-2.5 py-1.5 text-xs
@@ -14,8 +15,8 @@
 
   <ion-action-sheet
     :is-open="ouvert"
-    header="Changer de profil"
-    sub-header="Comptes de démonstration"
+    :header="DEMO_ACTIVE ? 'Changer de profil' : authStore.userName"
+    :sub-header="DEMO_ACTIVE ? 'Comptes de démonstration' : libelleRoleCourant"
     :buttons="boutons"
     @did-dismiss="ouvert = false"
   />
@@ -26,6 +27,7 @@ import { ref, computed } from 'vue'
 import { IonActionSheet } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { DEMO_ACTIVE } from '../services/demo'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -46,13 +48,21 @@ const LIBELLES = {
 const libelleRoleCourant = computed(() => LIBELLES[authStore.userRole] || 'Invité')
 
 const boutons = computed(() => [
-  ...Object.entries(LIBELLES).map(([role, libelle]) => ({
+  ...(DEMO_ACTIVE ? Object.entries(LIBELLES) : []).map(([role, libelle]) => ({
     text: libelle,
     role: authStore.userRole === role ? 'selected' : undefined,
     handler: () => basculer(role),
   })),
+  ...(authStore.isAuthenticated
+    ? [{ text: 'Se déconnecter', role: 'destructive', handler: deconnecter }]
+    : []),
   { text: 'Annuler', role: 'cancel' },
 ])
+
+function deconnecter() {
+  authStore.logout()
+  router.push('/login')
+}
 
 async function basculer(role) {
   if (authStore.userRole === role) return

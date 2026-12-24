@@ -19,11 +19,11 @@ Rails.application.routes.draw do
         member do
           get :manifest
         end
-        resources :reservations, only: [:create]
+        resources :reservations, only: [ :create ]
       end
 
       # Reservations
-      resources :reservations, only: [:show] do
+      resources :reservations, only: [ :show ] do
         collection do
           get :my_bookings
         end
@@ -39,7 +39,7 @@ Rails.application.routes.draw do
 
       # Parcels
       get "parcels/track/:tracking_number", to: "parcels#track"
-      resources :parcels, only: [:index, :show, :create] do
+      resources :parcels, only: [ :index, :show, :create ] do
         member do
           patch :status, to: "parcels#update_status"
         end

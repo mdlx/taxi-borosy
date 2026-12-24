@@ -20,7 +20,7 @@ module Api
         active_trips_today = Trip.where(departure_time: Date.today.beginning_of_day..Date.today.end_of_day).count
         total_vehicles = Vehicle.count
         active_vehicles = Vehicle.where(status: "active").count
-        
+
         valid_reservations = Reservation.where.not(status: "cancelled")
         total_passengers = valid_reservations.count
         boarded_passengers = valid_reservations.where(status: "boarded").count
@@ -67,10 +67,10 @@ module Api
         vehicle_ids = vehicles.pluck(:id)
         trips = Trip.where(vehicle_id: vehicle_ids)
         trip_ids = trips.pluck(:id)
-        
+
         reservations = Reservation.where(trip_id: trip_ids).where.not(status: "cancelled")
         total_seats = vehicles.sum(:total_seats)
-        
+
         revenue_earned = reservations.where(payment_status: %w[deposit_paid fully_paid]).sum(:deposit_amount) +
                          reservations.where(payment_status: "fully_paid").sum(:remaining_amount)
 

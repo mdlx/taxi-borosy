@@ -16,7 +16,7 @@ module Api
         )
 
         render json: {
-          message: t('success.boarded'),
+          message: t("success.boarded"),
           reservation: {
             id: reservation.id,
             booking_code: reservation.booking_code,
@@ -30,8 +30,8 @@ module Api
           }
         }
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.reservation_not_found') }, status: :not_found
-      rescue => e
+        render json: { error: t("errors.reservation_not_found") }, status: :not_found
+      rescue Reservation::OperationRefusee, ActiveRecord::RecordInvalid => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
 
@@ -63,7 +63,7 @@ module Api
             }
           }
         else
-          render json: { valid: false, error: t('errors.invalid_booking_code') }, status: :not_found
+          render json: { valid: false, error: t("errors.invalid_booking_code") }, status: :not_found
         end
       end
     end

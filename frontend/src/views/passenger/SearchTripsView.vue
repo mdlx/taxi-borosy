@@ -144,7 +144,7 @@ const filtresActifs = computed(
 const trajetsFiltres = computed(() =>
   tripsStore.trips
     .filter((t) => {
-      if (t.status === 'cancelled') return false
+      if (t.status === 'cancelled' || t.reservable === false) return false
       if (villeDepart.value && t.departure_city !== villeDepart.value) return false
       if (villeArrivee.value && t.arrival_city !== villeArrivee.value) return false
       if (dateVoyage.value && t.departure_time.split('T')[0] !== dateVoyage.value) return false

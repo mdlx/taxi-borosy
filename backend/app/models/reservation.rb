@@ -1,4 +1,7 @@
 class Reservation < ApplicationRecord
+  # Opération que l'état du billet interdit ; le message est destiné à l'écran.
+  class OperationRefusee < StandardError; end
+
   belongs_to :trip
   belongs_to :user, optional: true
   has_many :payments, dependent: :destroy
@@ -10,13 +13,20 @@ class Reservation < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :payment_status, inclusion: { in: PAYMENT_STATUSES }
   validates :booking_code, presence: true, uniqueness: true
+  validate :trip_must_be_open, on: :create
+  validate :seat_must_exist, on: :create
   validate :seat_must_be_available, on: :create
 
   before_validation :compute_amounts, on: :create
   before_validation :generate_booking_code, on: :create
 
+  # Les trois opérations ci-dessous verrouillent la ligne avant d'en vérifier
+  # l'état : deux appels simultanés ne peuvent pas passer le même contrôle.
   def confirm_deposit!(payment_method: "mvola", transaction_ref: nil, collected_by: nil)
-    transaction do
+    with_lock do
+      refuser!("reservation_cancelled") if status == "cancelled"
+      refuser!("deposit_already_paid") unless payment_status == "pending_deposit"
+
       update!(
         status: "confirmed",
         payment_status: "deposit_paid"
@@ -33,7 +43,11 @@ class Reservation < ApplicationRecord
   end
 
   def collect_remaining_and_board!(payment_method: "cash", collected_by: nil, transaction_ref: nil)
-    transaction do
+    with_lock do
+      refuser!("reservation_cancelled") if status == "cancelled"
+      refuser!("balance_already_paid") if status == "boarded" || payment_status == "fully_paid"
+      refuser!("deposit_not_paid") unless payment_status == "deposit_paid"
+
       update!(
         status: "boarded",
         payment_status: "fully_paid"
@@ -49,7 +63,19 @@ class Reservation < ApplicationRecord
     end
   end
 
+  def cancel!
+    with_lock do
+      refuser!("already_boarded") if status == "boarded"
+
+      update!(status: "cancelled")
+    end
+  end
+
   private
+
+  def refuser!(cle)
+    raise OperationRefusee, I18n.t("errors.#{cle}")
+  end
 
   def compute_amounts
     if trip.present?
@@ -66,6 +92,19 @@ class Reservation < ApplicationRecord
       self.booking_code = "TB-#{SecureRandom.alphanumeric(6).upcase}"
       break unless Reservation.exists?(booking_code: booking_code)
     end
+  end
+
+  def trip_must_be_open
+    return if trip.blank? || trip.reservable?
+
+    errors.add(:base, I18n.t("errors.trip_closed"))
+  end
+
+  def seat_must_exist
+    return if trip&.vehicle.blank? || seat_number.blank?
+    return if trip.vehicle.places_vendables.include?(seat_number)
+
+    errors.add(:base, I18n.t("errors.seat_unknown", seat: seat_number))
   end
 
   def seat_must_be_available

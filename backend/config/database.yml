@@ -49,6 +49,22 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+# Solid Cache, Solid Queue et Solid Cable ont chacun leur base ; `db:prepare`
+# les crée au premier démarrage.
+<% base_production = ENV.fetch("DATABASE_NAME_PRODUCTION", "taxi_borosy_production") %>
 production:
-  <<: *default
-  database: <%= ENV.fetch("DATABASE_NAME_PRODUCTION", "taxi_borosy_production") %>
+  primary: &primary_production
+    <<: *default
+    database: <%= base_production %>
+  cache:
+    <<: *primary_production
+    database: <%= base_production %>_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: <%= base_production %>_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    database: <%= base_production %>_cable
+    migrations_paths: db/cable_migrate

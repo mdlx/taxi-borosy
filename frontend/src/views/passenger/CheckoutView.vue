@@ -50,7 +50,13 @@
         </div>
 
         <div class="mt-4 flex flex-col gap-2">
-          <router-link to="/my-bookings" class="btn-primaire btn-large">
+          <!-- Sans compte, aucun écran ne retrouvera ces billets : le code est
+               la seule preuve à présenter au guichet. -->
+          <p v-if="!authStore.isAuthenticated" class="text-center text-sm text-encre-700">
+            Notez {{ reservationsConfirmees.length > 1 ? 'ces codes' : 'ce code' }} ou faites une
+            capture d’écran : à présenter au guichet.
+          </p>
+          <router-link v-else to="/my-bookings" class="btn-primaire btn-large">
             {{ reservationsConfirmees.length > 1 ? 'Voir mes billets' : 'Voir mon billet' }}
           </router-link>
           <router-link to="/search" class="btn-secondaire btn-large">

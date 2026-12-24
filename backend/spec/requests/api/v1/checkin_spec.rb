@@ -24,5 +24,36 @@ RSpec.describe "Api::V1::Checkin", type: :request do
       expect(json["reservation"]["status"]).to eq("boarded")
       expect(json["reservation"]["payment_status"]).to eq("fully_paid")
     end
+
+    def encaisser
+      post "/api/v1/checkin/collect_remaining",
+           params: { reservation_id: reservation.id, payment_method: "cash" },
+           headers: { "Authorization" => "Bearer #{manager_token}" }
+    end
+
+    it "never collects the same balance twice" do
+      encaisser
+      encaisser
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(JSON.parse(response.body)["error"]).to include("déjà été encaissé")
+      expect(reservation.payments.where(payment_type: "remaining_70").count).to eq(1)
+    end
+
+    it "refuses a cancelled ticket" do
+      reservation.cancel!
+      encaisser
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(reservation.reload.status).to eq("cancelled")
+    end
+
+    it "refuses a ticket whose deposit was never paid" do
+      reservation.update!(status: "pending", payment_status: "pending_deposit")
+      encaisser
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(reservation.reload.status).to eq("pending")
+    end
   end
 end

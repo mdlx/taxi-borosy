@@ -19,14 +19,19 @@ fr:
     own_vehicles_only: "Vous ne pouvez programmer un voyage que pour vos propres véhicules"
     manifest_forbidden: "Non autorisé à consulter ce manifeste"
     not_authorized: "Non autorisé"
-    login_required: "Veuillez vous connecter ou fournir un numéro de téléphone"
     seats_taken: "Place(s) %{seats} déjà réservée(s). Aucune place n'a été débitée, choisissez-en d'autres."
     reservation_failed: "La réservation a échoué. Aucune place n'a été débitée."
     vehicle_has_reservations: "%{brand} %{model} a %{count} réservation(s) en cours sur %{trips} départ(s) : il ne peut pas être modifié. Annulez ces billets ou attendez que les départs soient terminés."
+    role_not_allowed: "Ce type de compte ne peut pas être créé depuis l'inscription"
+    reservation_cancelled: "Ce billet a été annulé"
+    balance_already_paid: "Le solde de ce billet a déjà été encaissé"
+    deposit_not_paid: "L'acompte de ce billet n'a pas encore été réglé"
+    trip_closed: "Ce départ n'accepte plus de réservations"
+    seat_unknown: "La place %{seat} n'est pas en vente dans ce véhicule"
 
   success:
     reservation_created: "Réservation enregistrée avec succès !"
-    deposit_paid: "Acompte de 30%% payé avec succès ! Billet validé."
+    deposit_paid: "Acompte de 30 % payé avec succès ! Billet validé."
     boarded: "Passager embarqué et paiement complet enregistré."
     reservation_cancelled: "Réservation annulée avec succès"
     parcel_created: "Colis enregistré avec succès."
@@ -43,6 +48,9 @@ fr:
         too_long: "est trop long (maximum %{count} caractères)"
         not_a_number: "n'est pas un nombre"
         greater_than: "doit être supérieur à %{count}"
+        inclusion: "n'est pas une valeur acceptée"
+        required: "doit exister"
+        record_invalid: "Saisie refusée : %{errors}"
       models:
         user:
           attributes:

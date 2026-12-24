@@ -41,14 +41,12 @@
           <dt class="text-encre-500">Expéditeur</dt>
           <dd class="text-right">
             {{ parcel.sender_name }}
-            <span class="num block text-xs text-encre-500">{{ parcel.sender_phone }}</span>
           </dd>
         </div>
         <div class="flex items-baseline justify-between gap-3">
           <dt class="text-encre-500">Destinataire</dt>
           <dd class="text-right">
             {{ parcel.receiver_name }}
-            <span class="num block text-xs text-encre-500">{{ parcel.receiver_phone }}</span>
           </dd>
         </div>
         <div class="flex items-baseline justify-between gap-3 border-t border-encre-200 pt-2.5">

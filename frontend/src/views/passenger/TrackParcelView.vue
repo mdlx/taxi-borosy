@@ -29,7 +29,7 @@
 
       <div v-else-if="!parcelsStore.loading" class="px-6 py-10 text-center">
         <p class="text-sm text-encre-500">Entrez un numéro pour suivre un colis.</p>
-        <div class="mt-3 flex flex-wrap justify-center gap-2">
+        <div v-if="DEMO_ACTIVE" class="mt-3 flex flex-wrap justify-center gap-2">
           <button
             v-for="exemple in EXEMPLES"
             :key="exemple"
@@ -55,6 +55,7 @@ import { IonPage, IonContent, IonSpinner } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import ParcelTracker from '../../components/ParcelTracker.vue'
 import { useParcelsStore } from '../../stores/parcels'
+import { DEMO_ACTIVE } from '../../services/demo'
 
 const parcelsStore = useParcelsStore()
 const code = ref('')

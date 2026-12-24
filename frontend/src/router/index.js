@@ -34,7 +34,7 @@ const routes = [
   { path: '/search', name: 'search', component: SearchTripsView },
   { path: '/trip/:id/seats', name: 'select-seat', component: SelectSeatView },
   { path: '/trip/:id/checkout', name: 'checkout', component: CheckoutView },
-  { path: '/my-bookings', name: 'my-bookings', component: MyBookingsView },
+  { path: '/my-bookings', name: 'my-bookings', component: MyBookingsView, meta: { requiresAuth: true } },
   { path: '/track-parcel', name: 'track-parcel', component: TrackParcelView },
 
   // Propriétaire de véhicule

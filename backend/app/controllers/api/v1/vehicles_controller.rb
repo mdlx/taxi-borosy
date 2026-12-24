@@ -1,7 +1,7 @@
 module Api
   module V1
     class VehiclesController < ApplicationController
-      before_action :authenticate_user!, except: [:index, :show]
+      before_action :authenticate_user!, except: [ :index, :show ]
 
       def index
         if current_user&.manager?
@@ -19,7 +19,7 @@ module Api
         vehicle = Vehicle.find(params[:id])
         render json: serialize_vehicle(vehicle, detailed: true)
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
+        render json: { error: t("errors.vehicle_not_found") }, status: :not_found
       end
 
       def create
@@ -54,10 +54,10 @@ module Api
             render json: { error: vehicle.errors.full_messages.join(", ") }, status: :unprocessable_entity
           end
         else
-          render json: { error: t('errors.not_authorized') }, status: :forbidden
+          render json: { error: t("errors.not_authorized") }, status: :forbidden
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
+        render json: { error: t("errors.vehicle_not_found") }, status: :not_found
       end
 
       def destroy
@@ -66,12 +66,12 @@ module Api
           return if bloquer_si_reservations(vehicle)
 
           vehicle.destroy
-          render json: { message: t('success.vehicle_deleted') }
+          render json: { message: t("success.vehicle_deleted") }
         else
-          render json: { error: t('errors.not_authorized') }, status: :forbidden
+          render json: { error: t("errors.not_authorized") }, status: :forbidden
         end
       rescue ActiveRecord::RecordNotFound
-        render json: { error: t('errors.vehicle_not_found') }, status: :not_found
+        render json: { error: t("errors.vehicle_not_found") }, status: :not_found
       end
 
       def layout_template
@@ -91,7 +91,7 @@ module Api
 
         departs = en_cours.distinct.count(:trip_id)
         render json: {
-          error: t('errors.vehicle_has_reservations',
+          error: t("errors.vehicle_has_reservations",
                    brand: vehicle.brand, model: vehicle.model,
                    count: nombre, trips: departs)
         }, status: :unprocessable_entity
@@ -114,10 +114,12 @@ module Api
           notes: vehicle.notes,
           owner: {
             id: vehicle.owner_id,
-            name: vehicle.owner&.full_name,
-            phone: vehicle.owner&.phone_number
+            name: vehicle.owner&.full_name
           }
         }
+        if current_user&.manager? || (current_user && vehicle.owner_id == current_user.id)
+          data[:owner][:phone] = vehicle.owner&.phone_number
+        end
         data[:seat_layout] = vehicle.seat_layout if detailed || vehicle.seat_layout.present?
         data[:active_reservations_count] = vehicle.reservations_en_cours.count
         data[:editable] = data[:active_reservations_count].zero?

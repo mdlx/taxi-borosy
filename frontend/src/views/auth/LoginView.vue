@@ -58,10 +58,10 @@
           <router-link to="/register" class="lien-inline font-semibold text-vetiver-600">S’inscrire</router-link>
         </p>
 
-        <hr class="my-5 border-encre-200" />
+        <hr v-if="DEMO_ACTIVE" class="my-5 border-encre-200" />
 
-        <span class="lab mb-2">Accès de démonstration</span>
-        <div class="liste">
+        <span v-if="DEMO_ACTIVE" class="lab mb-2">Accès de démonstration</span>
+        <div v-if="DEMO_ACTIVE" class="liste">
           <button
             v-for="profil in PROFILS"
             :key="profil.role"
@@ -89,6 +89,7 @@ import { IonPage, IonContent } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import AppLogo from '../../components/AppLogo.vue'
 import { useAuthStore } from '../../stores/auth'
+import { DEMO_ACTIVE } from '../../services/demo'
 
 const authStore = useAuthStore()
 const router = useRouter()
