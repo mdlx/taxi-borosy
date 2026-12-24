@@ -31,7 +31,7 @@ module Api
         }
       rescue ActiveRecord::RecordNotFound
         render json: { error: t('errors.reservation_not_found') }, status: :not_found
-      rescue => e
+      rescue Reservation::OperationRefusee, ActiveRecord::RecordInvalid => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
 

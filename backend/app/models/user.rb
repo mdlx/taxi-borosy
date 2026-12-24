@@ -2,6 +2,9 @@ class User < ApplicationRecord
   has_secure_password
 
   ROLES = %w[passenger vehicle_owner manager].freeze
+  # Un chef de gare encaisse et voit tous les manifestes : son compte ne se
+  # crée pas depuis l'inscription publique.
+  ROLES_INSCRIPTION = %w[passenger vehicle_owner].freeze
 
   has_many :vehicles, foreign_key: :owner_id, dependent: :destroy
   has_many :reservations, dependent: :nullify

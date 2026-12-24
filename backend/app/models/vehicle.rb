@@ -80,6 +80,15 @@ class Vehicle < ApplicationRecord
                .where.not(trips: { status: %w[completed cancelled] })
   end
 
+  # Numéros réellement en vente : une place « hors service » figure sur le plan
+  # mais ne se réserve pas.
+  def places_vendables
+    places = seat_layout.is_a?(Hash) ? seat_layout["seats"] : nil
+    return (1..total_seats).map(&:to_s) if places.blank?
+
+    places.reject { |place| place["state"] == "disabled" }.map { |place| place["number"].to_s }
+  end
+
   def modifiable?
     reservations_en_cours.none?
   end

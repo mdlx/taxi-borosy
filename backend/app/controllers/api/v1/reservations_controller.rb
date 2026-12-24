@@ -1,6 +1,12 @@
 module Api
   module V1
     class ReservationsController < ApplicationController
+      before_action :authenticate_user!, only: [:my_bookings, :pay_deposit, :cancel]
+
+      rescue_from Reservation::OperationRefusee, ActiveRecord::RecordInvalid do |e|
+        render json: { error: e.message }, status: :unprocessable_entity
+      end
+
       # Accepte une place (seat_number) ou plusieurs (seat_numbers), pour un
       # groupe qui voyage ensemble. Les places d'un même groupe sont réservées
       # dans une seule transaction : sans cela, une place prise entre deux
@@ -14,8 +20,13 @@ module Api
         end
 
         reservations = []
+        motif = nil
 
         ActiveRecord::Base.transaction do
+          # Les réservations d'un même départ passent une par une : sans ce
+          # verrou, deux clients simultanés obtiendraient la même place.
+          trip.lock!
+
           numeros.each do |numero|
             reservation = trip.reservations.build(
               reservation_params.merge(seat_number: numero)
@@ -23,8 +34,8 @@ module Api
             reservation.user = current_user if current_user
 
             unless reservation.save
-              raise ActiveRecord::Rollback,
-                    "Place #{numero} : #{reservation.errors.full_messages.join(', ')}"
+              motif = reservation.errors[:base].first
+              raise ActiveRecord::Rollback
             end
 
             if params[:pay_now] != false
@@ -40,7 +51,7 @@ module Api
         end
 
         if reservations.size != numeros.size
-          return render json: { error: message_echec(trip, numeros) }, status: :unprocessable_entity
+          return render json: { error: motif || message_echec(trip, numeros) }, status: :unprocessable_entity
         end
 
         render json: {
@@ -54,20 +65,18 @@ module Api
       end
 
       def my_bookings
-        if current_user
-          reservations = current_user.reservations.includes(trip: :vehicle).order(created_at: :desc)
-        elsif params[:phone].present?
-          reservations = Reservation.includes(trip: :vehicle).where(passenger_phone: params[:phone]).order(created_at: :desc)
-        else
-          return render json: { error: t('errors.login_required') }, status: :unauthorized
-        end
+        reservations = current_user.reservations.includes(trip: :vehicle).order(created_at: :desc)
 
         render json: reservations.map { |r| serialize_reservation(r) }
       end
 
+      # Le code du billet vaut justificatif : il s'ouvre sans compte, pour les
+      # voyageurs qui ont réservé sans s'inscrire. L'identifiant numérique, lui,
+      # se devine : il n'ouvre que ses propres réservations.
       def show
-        reservation = Reservation.includes(trip: :vehicle, payments: :collected_by).find_by!(booking_code: params[:id]) rescue nil
-        reservation ||= Reservation.includes(trip: :vehicle, payments: :collected_by).find(params[:id])
+        detail = Reservation.includes(trip: :vehicle, payments: :collected_by)
+        reservation = detail.find_by(booking_code: params[:id].to_s.strip.upcase)
+        reservation ||= reservations_accessibles.merge(detail).find(params[:id])
 
         render json: serialize_reservation(reservation, detailed: true)
       rescue ActiveRecord::RecordNotFound
@@ -75,14 +84,11 @@ module Api
       end
 
       def pay_deposit
-        reservation = Reservation.find(params[:id])
-        if reservation.payment_status == "deposit_paid" || reservation.payment_status == "fully_paid"
-          return render json: { error: t('errors.deposit_already_paid') }, status: :unprocessable_entity
-        end
-
+        reservation = reservations_accessibles.find(params[:id])
         reservation.confirm_deposit!(
           payment_method: params[:payment_method] || "mvola",
-          transaction_ref: params[:transaction_ref]
+          transaction_ref: params[:transaction_ref],
+          collected_by: current_user.manager? ? current_user : nil
         )
 
         render json: {
@@ -94,18 +100,22 @@ module Api
       end
 
       def cancel
-        reservation = Reservation.find(params[:id])
-        if reservation.status == "boarded"
-          return render json: { error: t('errors.already_boarded') }, status: :unprocessable_entity
-        end
-
-        reservation.update!(status: "cancelled")
+        reservation = reservations_accessibles.find(params[:id])
+        reservation.cancel!
         render json: { message: t('success.reservation_cancelled'), reservation: serialize_reservation(reservation) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: t('errors.reservation_not_found') }, status: :not_found
       end
 
       private
+
+      # Le chef de gare voit tout, un voyageur seulement ce qu'il a réservé.
+      # Le reste répond 404, pour ne pas confirmer qu'un identifiant existe.
+      def reservations_accessibles
+        return Reservation.none if current_user.nil?
+
+        current_user.manager? ? Reservation.all : current_user.reservations
+      end
 
       def reservation_params
         params.require(:reservation).permit(:seat_number, :passenger_name, :passenger_phone, :passenger_cin)

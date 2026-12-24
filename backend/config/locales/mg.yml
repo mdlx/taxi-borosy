@@ -19,14 +19,19 @@ mg:
     own_vehicles_only: "Ny fiaranao ihany no azonao ampiasaina amin'ity dia ity"
     manifest_forbidden: "Tsy mahazo hijery ity lisitry ny mpandeha ity"
     not_authorized: "Tsy mahazo"
-    login_required: "Midira aloha na omeo laharana telefaona azafady"
     seats_taken: "Efa voatahiry ny toerana %{seats}. Tsy nisy vola naloa, safidio toerana hafa."
     reservation_failed: "Tsy nahomby ny fijanoana. Tsy nisy vola naloa."
     vehicle_has_reservations: "Ny %{brand} %{model} dia misy fijanoana %{count} mitohy amin'ny fiainga %{trips} : tsy azo ovana. Foano ireo tikéty na andraso ny fiainga ho vita."
+    role_not_allowed: "Tsy azo sokafana amin'ny fisoratana anarana ity karazana kaonty ity"
+    reservation_cancelled: "Efa nofoanana ity tikéty ity"
+    balance_already_paid: "Efa voaloa ny ambim-bolan'ity tikéty ity"
+    deposit_not_paid: "Mbola tsy voaloa ny vola mialoha amin'ity tikéty ity"
+    trip_closed: "Tsy mandray famandrihana intsony ity fiainga ity"
+    seat_unknown: "Tsy amidy ao amin'ity fiara ity ny toerana %{seat}"
 
   success:
     reservation_created: "Voatahiry soa aman-tsara ny toerana!"
-    deposit_paid: "Lany ny 30%% vola mialoha! Voamarina ny tikéty."
+    deposit_paid: "Lany ny 30% vola mialoha! Voamarina ny tikéty."
     boarded: "Niditra ny mpandeha ary voasoratra ny fandoavana feno."
     reservation_cancelled: "Voafoana soa aman-tsara ny fijanoana"
     parcel_created: "Voasoratra soa aman-tsara ny kolizy."
@@ -43,6 +48,9 @@ mg:
         too_long: "lava loatra (fara-fahabetsany %{count} litera)"
         not_a_number: "tsy isa"
         greater_than: "tsy maintsy lehibe noho ny %{count}"
+        inclusion: "tsy ekena"
+        required: "tsy maintsy misy"
+        record_invalid: "Nolavina : %{errors}"
       models:
         user:
           attributes:

@@ -5,6 +5,10 @@ module Api
 
       def register
         user = User.new(user_params)
+        unless User::ROLES_INSCRIPTION.include?(user.role)
+          return render json: { error: t('errors.role_not_allowed') }, status: :unprocessable_entity
+        end
+
         if user.save
           token = JsonWebToken.encode(user_id: user.id)
           render json: {
