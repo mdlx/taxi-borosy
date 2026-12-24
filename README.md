@@ -58,10 +58,8 @@ Ouvrez votre navigateur sur `http://localhost:5173`.
 
 ## 🚢 Production
 
-- **API** : image Docker `backend/Dockerfile`, déploiement par Kamal. Dans `backend/config/deploy.yml`, le serveur, le domaine, le registre et l'hôte PostgreSQL sont encore des valeurs d'exemple.
-- **Secrets attendus** : `RAILS_MASTER_KEY`, `DATABASE_PASSWORD`, `KAMAL_REGISTRY_PASSWORD`.
+- **Déploiement** : deux images Docker sur un VPS partagé, voir [`deploy/README.md`](deploy/README.md).
 - **Bases** : quatre bases (principale, cache, queue, cable), créées au premier démarrage. Les seeds de démonstration n'y font rien.
-- **Frontend** : `VITE_API_URL=https://<api>/api/v1 npm run build`, puis servir `frontend/dist` en renvoyant toute route inconnue vers `index.html`.
 - **Premier chef de gare** (l'inscription publique ne le permet pas) :
   ```bash
   EMAIL=… MOT_DE_PASSE=… PRENOM=… NOM=… TELEPHONE=… bin/rails chef_de_gare:creer

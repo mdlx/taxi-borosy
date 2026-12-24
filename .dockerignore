@@ -1,0 +1,8 @@
+# Contexte de deploy/web.Dockerfile. L'API a le sien : backend/.dockerignore.
+*
+!frontend
+!deploy/nginx.conf
+frontend/node_modules
+frontend/dist
+frontend/.omc
+frontend/.env*
