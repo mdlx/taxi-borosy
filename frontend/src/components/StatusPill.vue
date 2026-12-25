@@ -21,14 +21,13 @@ const VOCABULAIRE = {
   trajet: {
     scheduled: ['Programmé', '', false],
     boarding: ['Embarque', 'pastille-ok', true],
-    departed: ['Parti', '', false],
-    in_progress: ['En route', 'pastille-ok', true],
+    in_transit: ['En route', 'pastille-ok', true],
     completed: ['Terminé', '', false],
     cancelled: ['Annulé', 'pastille-alerte', false],
   },
   reservation: {
-    pending: ['En attente', 'pastille-du', false],
-    confirmed: ['À embarquer', 'pastille-ok', true],
+    pending: ['À payer', 'pastille-du', false],
+    confirmed: ['Payé', 'pastille-ok', true],
     boarded: ['À bord', 'pastille-ok', true],
     completed: ['Terminé', '', false],
     cancelled: ['Annulé', 'pastille-alerte', false],

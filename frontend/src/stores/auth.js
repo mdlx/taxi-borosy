@@ -19,11 +19,11 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    async login(email, password) {
+    async login(phoneNumber, password) {
       this.loading = true
       this.error = null
       try {
-        const response = await apiClient.post('/auth/login', { email, password })
+        const response = await apiClient.post('/auth/login', { phone_number: phoneNumber, password })
         this.setAuth(response.data.token, response.data.user)
         return response.data
       } catch (err) {

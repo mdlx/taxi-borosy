@@ -1,0 +1,48 @@
+# Pile Taxi-Borosy sur le VPS OVH, à côté d'AniCore, Bôsy et Sekoly : fichier
+# séparé, réseau Docker d'AniCore pour atteindre son Postgres et son Caddy,
+# aucun port publié sur la machine.
+name: taxi-borosy
+
+services:
+  # Les noms de services deviennent des alias DNS sur le réseau partagé : les préfixer.
+  taxi-borosy-api:
+    image: taxi-borosy-api:${TAXI_BOROSY_TAG:?TAXI_BOROSY_TAG manquant}
+    container_name: taxi-borosy-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      RAILS_ENV: production
+      PORT: "3000"
+      BINDING: 0.0.0.0
+      DATABASE_HOST: cloud-sql-proxy # le Postgres local d'AniCore, malgré son nom
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: taxi_borosy
+      DATABASE_NAME_PRODUCTION: taxi_borosy_production
+      SOLID_QUEUE_IN_PUMA: "1"
+      OUVERT_AU_PUBLIC: "false" # guichets seulement ; à ouvrir avec VITE_OUVERT_AU_PUBLIC
+    # Commande exacte attendue par bin/docker-entrypoint pour lancer db:prepare.
+    command: ["./bin/rails", "server"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    networks: [anicore]
+
+  taxi-borosy-web:
+    image: taxi-borosy-web:${TAXI_BOROSY_TAG:?TAXI_BOROSY_TAG manquant}
+    container_name: taxi-borosy-web
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logs
+    networks: [anicore]
+
+networks:
+  anicore:
+    external: true
+    name: anicore_default

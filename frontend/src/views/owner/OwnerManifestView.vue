@@ -45,7 +45,7 @@
             </span>
             <span class="min-w-0 flex-1">
               <b class="block truncate text-sm font-semibold">{{ p.passenger_name }}</b>
-              <span class="num block truncate text-xs text-encre-500">{{ p.passenger_phone }}</span>
+              <span class="num block truncate text-xs text-encre-500">{{ formaterTelephone(p.passenger_phone) }}</span>
             </span>
             <StatusPill :statut="p.status" type="reservation" />
           </div>
@@ -56,18 +56,19 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { IonPage, IonContent, IonSpinner } from '@ionic/vue'
+import { IonPage, IonContent, IonSpinner, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import SplitBar from '../../components/SplitBar.vue'
 import StatusPill from '../../components/StatusPill.vue'
 import { useTripsStore } from '../../stores/trips'
+import { formaterTelephone } from '../../services/telephone'
 
 const route = useRoute()
 const tripsStore = useTripsStore()
 
-onMounted(() => tripsStore.fetchManifest(route.params.id))
+onIonViewWillEnter(() => tripsStore.fetchManifest(route.params.id))
 
 const manifest = computed(() => tripsStore.manifest)
 

@@ -12,8 +12,11 @@ class User < ApplicationRecord
   has_many :registered_parcels, class_name: "Parcel", foreign_key: :registered_by_id, dependent: :nullify
   has_many :collected_payments, class_name: "Payment", foreign_key: :collected_by_id, dependent: :nullify
 
-  validates :email, presence: true, uniqueness: { case_sensitive: false }, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :first_name, :last_name, :phone_number, presence: true
+  before_validation { self.phone_number = PhoneNumber.tidy(phone_number) }
+
+  validates :first_name, :last_name, presence: true
+  validates :password, length: { minimum: 8 }, allow_nil: true
+  validate :mobile_valide_et_libre
   validates :role, presence: true, inclusion: { in: ROLES }
 
   def full_name
@@ -30,5 +33,20 @@ class User < ApplicationRecord
 
   def manager?
     role == "manager"
+  end
+
+  def self.find_by_phone(saisie)
+    numero = PhoneNumber.normalize(saisie)
+    numero && find_by(phone_number: numero)
+  end
+
+  private
+
+  def mobile_valide_et_libre
+    if PhoneNumber.normalize(phone_number).nil?
+      errors.add(:base, I18n.t("errors.phone_invalid"))
+    elsif User.where(phone_number: phone_number).where.not(id: id).exists?
+      errors.add(:base, I18n.t("errors.phone_taken"))
+    end
   end
 end

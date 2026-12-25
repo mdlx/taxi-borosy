@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router'
 import { useAuthStore } from '../stores/auth'
+import { ACCUEILS, OUVERT_AU_PUBLIC } from '../services/acces'
 
 // Auth
 import LoginView from '../views/auth/LoginView.vue'
@@ -25,32 +26,35 @@ import TripBoardView from '../views/manager/TripBoardView.vue'
 import ManifestView from '../views/manager/ManifestView.vue'
 import ParcelDeskView from '../views/manager/ParcelDeskView.vue'
 
+// La vente au guichet passe par les mêmes écrans que la réservation en ligne.
+const reservation = OUVERT_AU_PUBLIC ? {} : { requiresAuth: true, roles: ['manager'] }
+
 const routes = [
-  { path: '/', redirect: '/search' },
+  { path: '/', redirect: OUVERT_AU_PUBLIC ? '/search' : '/login' },
   { path: '/login', name: 'login', component: LoginView },
-  { path: '/register', name: 'register', component: RegisterView },
+  { path: '/register', name: 'register', component: RegisterView, meta: { public: true } },
 
   // Voyageur
-  { path: '/search', name: 'search', component: SearchTripsView },
-  { path: '/trip/:id/seats', name: 'select-seat', component: SelectSeatView },
-  { path: '/trip/:id/checkout', name: 'checkout', component: CheckoutView },
-  { path: '/my-bookings', name: 'my-bookings', component: MyBookingsView, meta: { requiresAuth: true } },
+  { path: '/search', name: 'search', component: SearchTripsView, meta: { public: true } },
+  { path: '/trip/:id/seats', name: 'select-seat', component: SelectSeatView, meta: reservation },
+  { path: '/trip/:id/checkout', name: 'checkout', component: CheckoutView, meta: reservation },
+  { path: '/my-bookings', name: 'my-bookings', component: MyBookingsView, meta: { requiresAuth: true, public: true } },
   { path: '/track-parcel', name: 'track-parcel', component: TrackParcelView },
 
   // Propriétaire de véhicule
-  { path: '/owner/fleet', name: 'owner-fleet', component: FleetView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
-  { path: '/owner/trips', name: 'owner-trips', component: OwnerTripsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
-  { path: '/owner/stats', name: 'owner-stats', component: OwnerStatsView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
+  { path: '/owner/fleet', name: 'owner-fleet', component: FleetView, meta: { requiresAuth: true, roles: ['vehicle_owner', 'manager'] } },
+  { path: '/owner/trips', name: 'owner-trips', component: OwnerTripsView, meta: { requiresAuth: true, roles: ['vehicle_owner'] } },
+  { path: '/owner/stats', name: 'owner-stats', component: OwnerStatsView, meta: { requiresAuth: true, roles: ['vehicle_owner'] } },
   // Le manifeste devient une page navigable, plutôt qu'un tableau de six
   // colonnes enfermé dans une modale.
-  { path: '/owner/trips/:id', name: 'owner-manifest', component: OwnerManifestView, meta: { requiresAuth: true, role: 'vehicle_owner' } },
+  { path: '/owner/trips/:id', name: 'owner-manifest', component: OwnerManifestView, meta: { requiresAuth: true, roles: ['vehicle_owner'] } },
 
   // Chef de gare
-  { path: '/manager/dashboard', name: 'manager-dashboard', component: DashboardView, meta: { requiresAuth: true, role: 'manager' } },
-  { path: '/manager/schedule', name: 'manager-schedule', component: ScheduleTripView, meta: { requiresAuth: true, role: 'manager' } },
-  { path: '/manager/trip-board', name: 'manager-trip-board', component: TripBoardView, meta: { requiresAuth: true, role: 'manager' } },
-  { path: '/manager/manifest/:id', name: 'manager-manifest', component: ManifestView, meta: { requiresAuth: true, role: 'manager' } },
-  { path: '/manager/parcels', name: 'manager-parcels', component: ParcelDeskView, meta: { requiresAuth: true, role: 'manager' } },
+  { path: '/manager/dashboard', name: 'manager-dashboard', component: DashboardView, meta: { requiresAuth: true, roles: ['manager'] } },
+  { path: '/manager/schedule', name: 'manager-schedule', component: ScheduleTripView, meta: { requiresAuth: true, roles: ['manager'] } },
+  { path: '/manager/trip-board', name: 'manager-trip-board', component: TripBoardView, meta: { requiresAuth: true, roles: ['manager'] } },
+  { path: '/manager/manifest/:id', name: 'manager-manifest', component: ManifestView, meta: { requiresAuth: true, roles: ['manager'] } },
+  { path: '/manager/parcels', name: 'manager-parcels', component: ParcelDeskView, meta: { requiresAuth: true, roles: ['manager'] } },
 ]
 
 const router = createRouter({
@@ -58,25 +62,27 @@ const router = createRouter({
   routes,
 })
 
-/** Écran d'accueil de chaque rôle, vers lequel on renvoie un accès refusé. */
-const accueilParRole = {
-  manager: '/manager/dashboard',
-  vehicle_owner: '/owner/fleet',
-  passenger: '/search',
-}
-
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
+
+  // Une session ouverte n'a rien à faire sur l'écran de connexion.
+  if (to.path === '/login' && authStore.isAuthenticated) {
+    return next(ACCUEILS[authStore.userRole])
+  }
+
+  if (to.meta.public && !OUVERT_AU_PUBLIC) {
+    return next(ACCUEILS[authStore.userRole] || '/login')
+  }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return next('/login')
   }
 
-  // Les routes déclaraient `meta.role` sans que personne ne le lise : un
+  // Les routes déclaraient leur rôle sans que personne ne le lise : un
   // voyageur connecté atteignait le manifeste et le guichet colis. L'API
   // refusait bien les actions (403), mais l'écran s'affichait, vide.
-  if (to.meta.role && authStore.userRole !== to.meta.role) {
-    return next(accueilParRole[authStore.userRole] || '/search')
+  if (to.meta.roles && !to.meta.roles.includes(authStore.userRole)) {
+    return next(ACCUEILS[authStore.userRole] || '/login')
   }
 
   next()

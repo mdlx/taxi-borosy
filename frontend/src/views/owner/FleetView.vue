@@ -145,7 +145,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import {
   IonPage,
   IonContent,
@@ -156,6 +156,7 @@ import {
   IonAlert,
   IonToast,
   IonSpinner,
+  onIonViewWillEnter,
 } from '@ionic/vue'
 import { addOutline } from 'ionicons/icons'
 import AppHeader from '../../components/AppHeader.vue'
@@ -181,7 +182,7 @@ const form = reactive({
   notes: '',
 })
 
-onMounted(async () => {
+onIonViewWillEnter(async () => {
   await Promise.all([vehiclesStore.fetchVehicles(), tripsStore.fetchTrips()])
 })
 

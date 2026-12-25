@@ -28,16 +28,11 @@ import { IonActionSheet } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { DEMO_ACTIVE } from '../services/demo'
+import { ACCUEILS } from '../services/acces'
 
 const authStore = useAuthStore()
 const router = useRouter()
 const ouvert = ref(false)
-
-const ACCUEILS = {
-  passenger: '/search',
-  vehicle_owner: '/owner/fleet',
-  manager: '/manager/dashboard',
-}
 
 const LIBELLES = {
   passenger: 'Voyageur',

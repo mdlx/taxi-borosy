@@ -117,8 +117,8 @@ module Api
             passenger_phone: r.passenger_phone,
             passenger_cin: r.passenger_cin,
             total_amount: r.total_amount.to_f,
-            deposit_amount: r.deposit_amount.to_f,
-            remaining_amount: r.remaining_amount.to_f,
+            amount_paid: r.amount_paid.to_f,
+            amount_due: r.amount_due.to_f,
             status: r.status,
             payment_status: r.payment_status,
             booked_at: r.created_at
@@ -140,9 +140,8 @@ module Api
           }
         end
 
-        total_collected = trip.reservations.where(payment_status: %w[deposit_paid fully_paid]).sum(:deposit_amount) +
-                          trip.reservations.where(payment_status: "fully_paid").sum(:remaining_amount)
-        total_remaining = trip.reservations.where(payment_status: "deposit_paid").sum(:remaining_amount)
+        total_collected = trip.reservations.total_encaisse
+        total_remaining = trip.reservations.total_a_encaisser
 
         render json: {
           trip: serialize_trip(trip),
@@ -185,8 +184,6 @@ module Api
           departure_time: trip.departure_time,
           estimated_arrival_time: trip.estimated_arrival_time,
           price_per_seat: trip.price_per_seat.to_f,
-          deposit_price: (trip.price_per_seat * 0.30).round(2).to_f,
-          remaining_price: (trip.price_per_seat * 0.70).round(2).to_f,
           status: trip.status,
           reservable: trip.reservable?,
           notes: trip.notes,

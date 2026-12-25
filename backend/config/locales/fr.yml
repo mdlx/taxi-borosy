@@ -3,7 +3,7 @@ fr:
     unauthorized: "Non autorisé, veuillez vous connecter"
     forbidden: "Accès refusé"
     manager_only: "Accès réservé aux managers"
-    wrong_credentials: "Email ou mot de passe incorrect"
+    wrong_credentials: "Numéro ou mot de passe incorrect"
     role_not_found: "Aucun utilisateur trouvé pour ce rôle"
     not_logged_in: "Non connecté"
     reservation_not_found: "Réservation introuvable"
@@ -12,7 +12,6 @@ fr:
     vehicle_not_found: "Véhicule non trouvé"
     parcel_not_found: "Colis introuvable"
     no_seat_selected: "Aucune place sélectionnée"
-    deposit_already_paid: "L'acompte a déjà été réglé"
     already_boarded: "Impossible d'annuler un passager déjà embarqué"
     invalid_booking_code: "Code de réservation invalide"
     invalid_tracking: "Numéro de suivi invalide"
@@ -24,14 +23,19 @@ fr:
     vehicle_has_reservations: "%{brand} %{model} a %{count} réservation(s) en cours sur %{trips} départ(s) : il ne peut pas être modifié. Annulez ces billets ou attendez que les départs soient terminés."
     role_not_allowed: "Ce type de compte ne peut pas être créé depuis l'inscription"
     reservation_cancelled: "Ce billet a été annulé"
-    balance_already_paid: "Le solde de ce billet a déjà été encaissé"
-    deposit_not_paid: "L'acompte de ce billet n'a pas encore été réglé"
     trip_closed: "Ce départ n'accepte plus de réservations"
     seat_unknown: "La place %{seat} n'est pas en vente dans ce véhicule"
+    phone_invalid: "Numéro de mobile invalide. Exemple : 034 12 345 67"
+    phone_taken: "Un compte existe déjà avec ce numéro"
+    registration_closed: "Les inscriptions ne sont pas encore ouvertes"
+    booking_closed: "La réservation se fait au guichet pour le moment"
+    too_many_attempts: "Trop d'essais. Réessayez dans quelques minutes."
+    already_paid: "Ce billet est déjà payé"
+    already_aboard: "Ce passager est déjà à bord"
 
   success:
+    collected: "Paiement enregistré."
     reservation_created: "Réservation enregistrée avec succès !"
-    deposit_paid: "Acompte de 30 % payé avec succès ! Billet validé."
     boarded: "Passager embarqué et paiement complet enregistré."
     reservation_cancelled: "Réservation annulée avec succès"
     parcel_created: "Colis enregistré avec succès."
@@ -54,12 +58,6 @@ fr:
       models:
         user:
           attributes:
-            email:
-              blank: "L'email est obligatoire"
-              taken: "Cet email est déjà enregistré"
-              invalid: "L'email n'est pas valide"
-            phone_number:
-              blank: "Le numéro de téléphone est obligatoire"
             password:
               too_short: "Le mot de passe doit contenir au moins %{count} caractères"
         vehicle:

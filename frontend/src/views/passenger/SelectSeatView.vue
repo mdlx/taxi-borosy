@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <AppHeader titre="Choisir vos places" :sous-titre="sousTitre" back-href="/search" />
+    <AppHeader titre="Choisir vos places" :sous-titre="sousTitre" :back-href="authStore.isManager ? `/manager/manifest/${route.params.id}` : '/search'" />
 
     <ion-content>
       <div v-if="!trip" class="p-6 text-center">
@@ -36,20 +36,8 @@
           </span>
         </div>
 
-        <!-- Tant que rien n'est choisi, on annonce le tarif unitaire plutôt
-             qu'un solde dû qui n'existe pas encore. -->
-        <SplitBar
-          v-if="placesChoisies.length"
-          :paye="acompteTotal"
-          :total="prixTotal"
-          taille="fin"
-          libelle-paye="Acompte 30 % ·"
-          libelle-restant="À la gare ·"
-          class="mb-3"
-        />
-        <p v-else class="mb-3 text-xs text-encre-500">
-          <span class="num">{{ formatPrix(prixUnitaire) }} Ar</span> par place ·
-          acompte <span class="num">{{ formatPrix(acompteUnitaire) }} Ar</span>.
+        <p v-if="!placesChoisies.length" class="mb-3 text-xs text-encre-500">
+          <span class="num">{{ formatPrix(prixUnitaire) }} Ar</span> par place.
           Vous pouvez en choisir plusieurs.
         </p>
 
@@ -59,7 +47,7 @@
           :disabled="!placesChoisies.length"
           @click="allerAuPaiement"
         >
-          {{ placesChoisies.length ? 'Continuer vers le paiement' : 'Choisissez une place' }}
+          {{ placesChoisies.length ? 'Continuer' : 'Choisissez une place' }}
         </button>
       </div>
     </ion-footer>
@@ -76,29 +64,33 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { IonPage, IonContent, IonFooter, IonSpinner, IonToast } from '@ionic/vue'
+import { IonPage, IonContent, IonFooter, IonSpinner, IonToast, onIonViewWillEnter } from '@ionic/vue'
 import AppHeader from '../../components/AppHeader.vue'
 import SeatMap from '../../components/SeatMap.vue'
-import SplitBar from '../../components/SplitBar.vue'
 import { useTripsStore } from '../../stores/trips'
+import { useAuthStore } from '../../stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 const tripsStore = useTripsStore()
+const authStore = useAuthStore()
 
 const placesChoisies = ref([])
 const message = ref('')
 
-onMounted(() => tripsStore.fetchTripById(route.params.id))
+// Page gardée en mémoire par Ionic : au retour, les places vendues entre-temps
+// quittent la sélection.
+onIonViewWillEnter(async () => {
+  const depart = await tripsStore.fetchTripById(route.params.id)
+  placesChoisies.value = placesChoisies.value.filter((n) => !depart.seat_status_map?.[n])
+})
 
 const trip = computed(() => tripsStore.currentTrip)
 
 const prixUnitaire = computed(() => trip.value?.price_per_seat || 0)
 const prixTotal = computed(() => prixUnitaire.value * placesChoisies.value.length)
-const acompteUnitaire = computed(() => trip.value?.deposit_price || prixUnitaire.value * 0.3)
-const acompteTotal = computed(() => acompteUnitaire.value * placesChoisies.value.length)
 
 const sousTitre = computed(() => {
   if (!trip.value) return ''

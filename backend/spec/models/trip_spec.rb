@@ -1,8 +1,8 @@
 require "rails_helper"
 
 RSpec.describe Trip, type: :model do
-  let(:manager) { User.create!(first_name: "Chef", last_name: "Gare", email: "chef@test.mg", phone_number: "0340000100", password: "password", role: "manager") }
-  let(:owner) { User.create!(first_name: "Prop", last_name: "Test", email: "prop@test.mg", phone_number: "0320000100", password: "password", role: "vehicle_owner") }
+  let(:manager) { User.create!(first_name: "Chef", last_name: "Gare", phone_number: "+261347000015", password: "password", role: "manager") }
+  let(:owner) { User.create!(first_name: "Prop", last_name: "Test", phone_number: "+261347000016", password: "password", role: "vehicle_owner") }
   let(:vehicle) { Vehicle.create!(owner: owner, registration_number: "1111 TAA", brand: "Mercedes-Benz", model: "Sprinter 313", vehicle_type: "sprinter_19") }
 
   def depart(**attrs)
@@ -64,14 +64,9 @@ RSpec.describe Trip, type: :model do
   end
 
   describe "fare" do
-    it "refuses a fare whose 30 % deposit falls under the mobile money floor" do
-      trip = depart(price_per_seat: 900)
-      expect(trip).not_to be_valid
-      expect(trip.errors[:base].first).to include("1000 Ar")
-    end
-
-    it "accepts the floor itself" do
-      expect(depart(price_per_seat: 1_000)).to be_valid
+    it "must be positive" do
+      expect(depart(price_per_seat: 0)).not_to be_valid
+      expect(depart(price_per_seat: 900)).to be_valid
     end
   end
 

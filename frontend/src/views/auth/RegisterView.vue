@@ -30,23 +30,16 @@
           </div>
 
           <label class="block">
-            <span class="lab mb-1.5">Téléphone</span>
+            <span class="lab mb-1.5">Numéro de mobile</span>
             <input
               v-model="form.phone_number"
               class="champ num"
-              placeholder="+261 34 00 000 00"
+              placeholder="034 00 000 00"
               inputmode="tel"
               autocomplete="tel"
               required
             />
-            <!-- Dans ce produit le téléphone n'est pas un contact :
-                 c'est l'identifiant de paiement. -->
-            <p class="aide">Recevra la demande de paiement Mobile Money.</p>
-          </label>
-
-          <label class="block">
-            <span class="lab mb-1.5">Adresse e-mail</span>
-            <input v-model="form.email" type="email" class="champ" placeholder="faly@mail.mg" inputmode="email" autocomplete="email" required />
+            <p class="aide">Il servira à vous connecter.</p>
           </label>
 
           <label class="block">
@@ -95,7 +88,6 @@ const form = reactive({
   first_name: '',
   last_name: '',
   phone_number: '',
-  email: '',
   password: '',
   role: 'passenger',
 })

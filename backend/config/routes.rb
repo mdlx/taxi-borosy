@@ -28,7 +28,6 @@ Rails.application.routes.draw do
           get :my_bookings
         end
         member do
-          post :pay_deposit
           post :cancel
         end
       end

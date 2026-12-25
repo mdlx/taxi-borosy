@@ -3,7 +3,16 @@ module Api
     class AuthController < ApplicationController
       skip_before_action :set_current_user_from_token, only: [ :login, :register, :quick_demo_login ]
 
+      # Par numéro visé et non par adresse IP : tout un guichet partage la même.
+      rate_limit to: 10, within: 5.minutes, only: :login,
+                 by: -> { PhoneNumber.normalize(params[:phone_number]) || request.remote_ip },
+                 with: -> { render json: { error: t("errors.too_many_attempts") }, status: :too_many_requests }
+
       def register
+        unless Rails.configuration.x.ouvert_au_public
+          return render json: { error: t("errors.registration_closed") }, status: :forbidden
+        end
+
         role = params.dig(:user, :role).presence || "passenger"
         unless User::ROLES_INSCRIPTION.include?(role)
           return render json: { error: t("errors.role_not_allowed") }, status: :unprocessable_entity
@@ -23,7 +32,7 @@ module Api
       end
 
       def login
-        user = User.find_by(email: params[:email]&.strip&.downcase)
+        user = User.find_by_phone(params[:phone_number])
         if user&.authenticate(params[:password])
           token = JsonWebToken.encode(user_id: user.id)
           render json: {
@@ -64,7 +73,7 @@ module Api
       private
 
       def user_params
-        params.require(:user).permit(:first_name, :last_name, :email, :phone_number, :password)
+        params.require(:user).permit(:first_name, :last_name, :phone_number, :password)
       end
 
       def serialize_user(user)
@@ -73,7 +82,6 @@ module Api
           first_name: user.first_name,
           last_name: user.last_name,
           full_name: user.full_name,
-          email: user.email,
           phone_number: user.phone_number,
           role: user.role
         }

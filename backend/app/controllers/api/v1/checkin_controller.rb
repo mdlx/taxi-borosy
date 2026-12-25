@@ -6,17 +6,16 @@ module Api
       def collect_remaining
         reservation = Reservation.find(params[:reservation_id])
 
-        payment_method = params[:payment_method] || "cash"
-        transaction_ref = params[:transaction_ref] || "GUICHET-#{SecureRandom.hex(3).upcase}"
-
-        reservation.collect_remaining_and_board!(
-          payment_method: payment_method,
+        embarquer = params[:board].nil? || ActiveModel::Type::Boolean.new.cast(params[:board])
+        reservation.encaisser!(
+          payment_method: params[:payment_method] || "cash",
+          transaction_ref: params[:transaction_ref],
           collected_by: current_user,
-          transaction_ref: transaction_ref
+          embarquer: embarquer
         )
 
         render json: {
-          message: t("success.boarded"),
+          message: t(embarquer ? "success.boarded" : "success.collected"),
           reservation: {
             id: reservation.id,
             booking_code: reservation.booking_code,
@@ -25,8 +24,8 @@ module Api
             status: reservation.status,
             payment_status: reservation.payment_status,
             total_amount: reservation.total_amount.to_f,
-            deposit_amount: reservation.deposit_amount.to_f,
-            remaining_amount: reservation.remaining_amount.to_f
+            amount_paid: reservation.amount_paid.to_f,
+            amount_due: reservation.amount_due.to_f
           }
         }
       rescue ActiveRecord::RecordNotFound
@@ -51,8 +50,8 @@ module Api
               status: reservation.status,
               payment_status: reservation.payment_status,
               total_amount: reservation.total_amount.to_f,
-              deposit_amount: reservation.deposit_amount.to_f,
-              remaining_amount: reservation.remaining_amount.to_f,
+              amount_paid: reservation.amount_paid.to_f,
+              amount_due: reservation.amount_due.to_f,
               trip: {
                 id: reservation.trip.id,
                 departure_city: reservation.trip.departure_city,

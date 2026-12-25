@@ -56,7 +56,7 @@
         >
           <div class="mt-1.5 flex items-center justify-between gap-2">
             <span class="num text-xs text-ocre-600">
-              acompte {{ formatPrix(t.deposit_price) }} Ar
+              {{ t.available_seats_count }} place{{ t.available_seats_count > 1 ? 's' : '' }} libre{{ t.available_seats_count > 1 ? 's' : '' }}
             </span>
             <span v-if="t.available_seats_count > 0" class="text-xs font-semibold text-vetiver-600">
               Choisir ma place →

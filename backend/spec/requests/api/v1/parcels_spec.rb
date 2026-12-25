@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Parcels", type: :request do
-  let!(:manager) { User.create!(first_name: "Manager", last_name: "Desk", email: "parcel_mgr@taxi.mg", phone_number: "0340000000", password: "password", role: "manager") }
+  let!(:manager) { User.create!(first_name: "Manager", last_name: "Desk", phone_number: "+261347000007", password: "password", role: "manager") }
   let(:manager_token) { JsonWebToken.encode(user_id: manager.id) }
 
   describe "POST /api/v1/parcels and GET /api/v1/parcels/track/:code" do
@@ -43,7 +43,7 @@ RSpec.describe "Api::V1::Parcels", type: :request do
     end
 
     def lire(role, telephone)
-      user = User.create!(first_name: "T", last_name: "T", email: "#{role}_colis@test.mg", phone_number: telephone, password: "password123", role: role)
+      user = User.create!(first_name: "T", last_name: "T", phone_number: telephone, password: "password123", role: role)
       get "/api/v1/parcels/#{parcel.id}", headers: { "Authorization" => "Bearer #{JsonWebToken.encode(user_id: user.id)}" }
     end
 

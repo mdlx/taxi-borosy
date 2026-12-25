@@ -1,3 +1,5 @@
+> Plan d'origine. L'acompte de 30 % est désactivé et l'e-mail supprimé depuis : voir le README.
+
 # Projet Taxi-Borosy : Plateforme & Application Mobile de Transport Interurbain (Taxi-brousse)
 
 Plateforme complète de gestion et de réservation de transport interurbain avec 3 types de comptes et rôles distincts :
@@ -81,7 +83,6 @@ erDiagram
 
     USERS {
         uuid id PK
-        string email
         string password_digest
         string first_name
         string last_name

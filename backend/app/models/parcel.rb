@@ -10,6 +10,10 @@ class Parcel < ApplicationRecord
   validates :tracking_number, presence: true, uniqueness: true
 
   before_validation :generate_tracking_number, on: :create
+  before_validation do
+    self.sender_phone = PhoneNumber.tidy(sender_phone)
+    self.receiver_phone = PhoneNumber.tidy(receiver_phone)
+  end
 
   private
 

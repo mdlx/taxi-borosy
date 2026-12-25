@@ -1,0 +1,14 @@
+# À ajouter dans my-farm/deploy/Caddyfile et sur le serveur : chaque déploiement
+# d'AniCore réécrit le Caddyfile de la machine.
+taxi-borosy.pettek.fr {
+	# ZeroSSL d'abord : la chaîne Let's Encrypt est inconnue d'Android 6 et 7.0.
+	tls {
+		issuer acme https://acme.zerossl.com/v2/DV90 {
+			email <contact ACME>
+		}
+		issuer acme
+	}
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=63072000"
+	reverse_proxy taxi-borosy-web:80
+}
