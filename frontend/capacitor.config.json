@@ -1,0 +1,11 @@
+{
+  "appId": "fr.pettek.taxiborosy",
+  "appName": "Taxi-Borosy",
+  "webDir": "dist",
+  "server": {
+    "url": "https://taxi-borosy.pettek.fr"
+  },
+  "android": {
+    "backgroundColor": "#f1f3ef"
+  }
+}

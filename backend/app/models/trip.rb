@@ -19,6 +19,16 @@ class Trip < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :price_per_seat, numericality: { greater_than: 0 }
 
+  # Sens unique : un départ ne repasse pas à l'état précédent et, surtout, ne
+  # rouvre pas aux ventes une fois terminé ou annulé.
+  TRANSITIONS = {
+    "scheduled"  => %w[boarding in_transit cancelled],
+    "boarding"   => %w[in_transit completed cancelled],
+    "in_transit" => %w[completed cancelled],
+    "completed"  => %w[],
+    "cancelled"  => %w[]
+  }.freeze
+
   # Un départ passé ne se programme pas — mais un départ déjà parti se modifie
   # encore, pour l'embarquer puis le clore.
   validate :depart_dans_le_futur, on: :create
@@ -27,6 +37,7 @@ class Trip < ApplicationRecord
   validate :villes_distinctes
   validate :vehicule_en_service, if: :horaire_ou_vehicule_touche?
   validate :vehicule_libre, if: :horaire_ou_vehicule_touche?
+  validate :transition_de_statut, on: :update
 
   scope :active_departures, -> { where.not(status: "cancelled").order(departure_time: :asc) }
 
@@ -35,6 +46,16 @@ class Trip < ApplicationRecord
   # se réserve plus.
   def reservable?
     status == "boarding" || (status == "scheduled" && departure_time.present? && departure_time.future?)
+  end
+
+  # Un départ engagé ou terminé : le voyageur ne peut plus annuler son billet
+  # de lui-même — c'est le guichet qui libère la place d'un absent. Un départ
+  # annulé, lui, rend la main au passager.
+  def parti?
+    return false if status == "cancelled"
+    return true if %w[in_transit completed].include?(status)
+
+    departure_time.present? && departure_time < Time.current
   end
 
   def active_reservations
@@ -68,6 +89,15 @@ class Trip < ApplicationRecord
   end
 
   private
+
+  def transition_de_statut
+    return unless will_save_change_to_status?
+
+    depart = status_was
+    return if TRANSITIONS.fetch(depart, []).include?(status)
+
+    errors.add(:status, "ne peut pas passer de #{depart} à #{status}")
+  end
 
   def normaliser_les_villes
     self.departure_city = departure_city.to_s.strip.squeeze(" ").presence

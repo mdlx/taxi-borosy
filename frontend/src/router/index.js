@@ -62,8 +62,19 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+
+  // Un identifiant n'est jamais qu'un nombre : la valeur vient de l'URL et
+  // repart dans un lien ou une requête. On n'accepte que des chiffres.
+  if (to.params.id !== undefined && !/^\d+$/.test(String(to.params.id))) {
+    return next(ACCUEILS[authStore.userRole] || '/')
+  }
+
+  // On ne fait pas confiance au rôle stocké dans le localStorage : la session
+  // est vérifiée auprès du serveur une seule fois (promesse mémorisée), et
+  // les gardes ci-dessous s'appuient sur la réponse de GET /auth/me.
+  await authStore.verifierSession()
 
   // Une session ouverte n'a rien à faire sur l'écran de connexion.
   if (to.path === '/login' && authStore.isAuthenticated) {

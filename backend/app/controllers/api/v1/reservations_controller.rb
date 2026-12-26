@@ -1,7 +1,7 @@
 module Api
   module V1
     class ReservationsController < ApplicationController
-      before_action :authenticate_user!, only: [ :my_bookings, :cancel ]
+      before_action :authenticate_user!, only: [ :my_bookings, :cancel, :show ]
 
       rescue_from Reservation::OperationRefusee, ActiveRecord::RecordInvalid do |e|
         render json: { error: e.message }, status: :unprocessable_entity
@@ -70,6 +70,10 @@ module Api
         }, status: :created
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.trip_not_found") }, status: :not_found
+      rescue ActiveRecord::RecordNotUnique
+        # L'index unique a tranché là où le verrou applicatif ne couvrait pas :
+        # la place vient d'être prise entre-temps.
+        render json: { error: t("errors.seat_race") }, status: :unprocessable_entity
       end
 
       def my_bookings
@@ -78,13 +82,14 @@ module Api
         render json: reservations.map { |r| serialize_reservation(r) }
       end
 
-      # Le code du billet vaut justificatif : il s'ouvre sans compte, pour les
-      # voyageurs qui ont réservé sans s'inscrire. L'identifiant numérique, lui,
-      # se devine : il n'ouvre que ses propres réservations.
+      # Le code du billet est un justificatif, pas une clé : il n'ouvre que
+      # les billets de celui qui le présente, connecté. Le guichet, lui,
+      # ouvre n'importe quel code depuis son manifeste. Sans cette borne, le
+      # code (six caractères) se devine et livre nom, téléphone et CIN.
       def show
-        detail = Reservation.includes(trip: :vehicle, payments: :collected_by)
-        reservation = detail.find_by(booking_code: params[:id].to_s.strip.upcase)
-        reservation ||= reservations_accessibles.merge(detail).find(params[:id])
+        accessible = reservations_accessibles.includes(trip: :vehicle, payments: :collected_by)
+        reservation = accessible.find_by(booking_code: params[:id].to_s.strip.upcase)
+        reservation ||= accessible.find(params[:id])
 
         render json: serialize_reservation(reservation, detailed: true)
       rescue ActiveRecord::RecordNotFound
@@ -93,7 +98,7 @@ module Api
 
       def cancel
         reservation = reservations_accessibles.find(params[:id])
-        rembourse = reservation.cancel!
+        rembourse = reservation.cancel!(agent: current_user)
         render json: { message: t("success.reservation_cancelled"), refund_amount: rembourse.to_f, reservation: serialize_reservation(reservation) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.reservation_not_found") }, status: :not_found

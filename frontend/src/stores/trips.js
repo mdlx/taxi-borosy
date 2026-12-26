@@ -48,7 +48,9 @@ export const useTripsStore = defineStore('trips', {
         this.cities = response.data.cities
         return this.cities
       } catch (err) {
-        console.error('Error fetching cities', err)
+        // On ne journalise que le statut : l'erreur Axios contient le header
+        // Authorization, donc le JWT.
+        console.error('Error fetching cities', err.response?.status ?? 'erreur réseau')
       }
     },
 

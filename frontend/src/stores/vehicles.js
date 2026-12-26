@@ -70,7 +70,9 @@ export const useVehiclesStore = defineStore('vehicles', {
         const response = await apiClient.get('/vehicles/layout_template', { params: { type } })
         return response.data
       } catch (err) {
-        console.error('Error fetching layout template', err)
+        // On ne journalise que le statut : l'erreur Axios contient le header
+        // Authorization, donc le JWT.
+        console.error('Error fetching layout template', err.response?.status ?? 'erreur réseau')
       }
     }
   }

@@ -1,6 +1,8 @@
 class Vehicle < ApplicationRecord
   belongs_to :owner, class_name: "User"
-  has_many :trips, dependent: :destroy
+  # Un véhicule porte l'historique de ses départs, de leurs billets et de
+  # leurs paiements : on ne le supprime pas, on le sort de service.
+  has_many :trips, dependent: :restrict_with_error
 
   VEHICLE_TYPES = %w[sprinter_19 minibus_16 suv_7 custom].freeze
   STATUSES = %w[active maintenance inactive].freeze
@@ -12,6 +14,7 @@ class Vehicle < ApplicationRecord
   validates :total_seats, numericality: { greater_than: 0 }
 
   before_validation :set_default_seat_layout, on: :create
+  before_validation :aligner_total_seats
 
   def self.default_layout_for(type)
     case type
@@ -121,5 +124,15 @@ class Vehicle < ApplicationRecord
       self.seat_layout = Vehicle.default_layout_for(vehicle_type)
       self.total_seats = seat_layout["seats"]&.length || total_seats
     end
+  end
+
+  # Le plan de cabine fait foi : annoncer 50 places avec un plan de 19
+  # laisserait afficher des places qu'on ne peut pas vendre, et fausserait le
+  # décompte des places disponibles.
+  def aligner_total_seats
+    return if seat_layout.blank? || !seat_layout.is_a?(Hash)
+
+    places = seat_layout["seats"]
+    self.total_seats = places.length if places.is_a?(Array) && places.any?
   end
 end

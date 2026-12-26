@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 import apiClient from '../services/api'
 
+// Promesse mémorisée de la vérification de session : le serveur n'est
+// interrogé qu'une fois au démarrage, pas à chaque navigation.
+let sessionVerifiee = null
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: JSON.parse(localStorage.getItem('taxi_borosy_user') || 'null'),
@@ -64,6 +68,8 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    // Le rôle lu dans le localStorage n'est qu'un cache : on le remplace par
+    // la réponse serveur avant d'appliquer les gardes de route.
     async fetchMe() {
       if (!this.token) return null
       try {
@@ -72,9 +78,23 @@ export const useAuthStore = defineStore('auth', {
         localStorage.setItem('taxi_borosy_user', JSON.stringify(this.user))
         return this.user
       } catch (err) {
-        this.logout()
+        // 401 explicite : le serveur refuse le token, on purge la session.
+        // Une erreur réseau, elle, ne doit pas déconnecter violemment :
+        // on garde l'état local et le prochain appel serveur tranchera.
+        if (err.response?.status === 401) {
+          this.logout()
+        }
         return null
       }
+    },
+
+    // Vérification unique de la session, appelée par le routeur : la promesse
+    // est mémorisée pour ne pas re-demander /auth/me à chaque navigation.
+    verifierSession() {
+      if (!sessionVerifiee) {
+        sessionVerifiee = this.fetchMe()
+      }
+      return sessionVerifiee
     },
 
     setAuth(token, user) {
@@ -85,6 +105,18 @@ export const useAuthStore = defineStore('auth', {
     },
 
     logout() {
+      // Déconnexion serveur (le backend invalide le token). Le token est lu
+      // avant : il est effacé juste en dessous, et l'intercepteur axios ne
+      // l'ajouterait plus en header. Un échec ne bloque jamais le nettoyage
+      // local (API injoignable, token déjà expiré…).
+      const token = this.token
+      if (token) {
+        apiClient
+          .post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } })
+          .catch(() => {
+            // La purge locale ci-dessous fait foi.
+          })
+      }
       this.token = null
       this.user = null
       localStorage.removeItem('taxi_borosy_token')
