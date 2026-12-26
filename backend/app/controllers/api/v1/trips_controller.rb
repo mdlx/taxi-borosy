@@ -81,6 +81,12 @@ module Api
 
         modifs = trip_params
 
+        # Annuler par ce chemin laisserait les billets payés sans remboursement.
+        if modifs[:status] == "cancelled"
+          annuler_avec_ses_billets(trip)
+          return render json: serialize_trip(trip, detailed: true)
+        end
+
         # Un départ qui porte des billets vendus ne change plus que d'état ou
         # de note : déplacer l'heure ou la destination après coup ferait
         # voyager des passagers déjà payés.
@@ -111,6 +117,8 @@ module Api
         end
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
+      rescue ActiveRecord::RecordInvalid, Reservation::OperationRefusee => e
+        render json: { error: e.message }, status: :unprocessable_entity
       end
 
       # Annuler un départ emporte ses billets : chaque place vendue est
@@ -124,12 +132,7 @@ module Api
           return
         end
 
-        ActiveRecord::Base.transaction do
-          trip.active_reservations.each do |reservation|
-            reservation.cancel!(agent: current_user, embarquement_annule: true)
-          end
-          trip.update!(status: "cancelled")
-        end
+        annuler_avec_ses_billets(trip)
 
         render json: { message: t("success.trip_cancelled"), trip: serialize_trip(trip) }
       rescue ActiveRecord::RecordNotFound
@@ -210,6 +213,17 @@ module Api
       end
 
       private
+
+      # Le départ est verrouillé, comme à la vente : aucun billet ne peut être
+      # vendu entre le remboursement des autres et l'annulation.
+      def annuler_avec_ses_billets(trip)
+        trip.with_lock do
+          trip.active_reservations.each do |reservation|
+            reservation.cancel!(agent: current_user, embarquement_annule: true)
+          end
+          trip.update!(status: "cancelled")
+        end
+      end
 
       def exiger_la_connexion_si_ferme
         authenticate_user! unless Rails.configuration.x.ouvert_au_public

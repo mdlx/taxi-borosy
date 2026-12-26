@@ -132,7 +132,7 @@ class Vehicle < ApplicationRecord
   def aligner_total_seats
     return if seat_layout.blank? || !seat_layout.is_a?(Hash)
 
-    places = seat_layout["seats"]
-    self.total_seats = places.length if places.is_a?(Array) && places.any?
+    # Les places hors service figurent sur le plan mais ne se vendent pas.
+    self.total_seats = places_vendables.size if seat_layout["seats"].present?
   end
 end

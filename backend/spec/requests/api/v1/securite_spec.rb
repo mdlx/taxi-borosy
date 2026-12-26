@@ -141,6 +141,16 @@ RSpec.describe "Api::V1 · Securite", type: :request do
       expect(Reservation.total_rembourse).to eq(50000)
     end
 
+    it "rembourse aussi quand l'annulation passe par un changement de statut" do
+      vendre(place: "1", paye: true)
+
+      patch "/api/v1/trips/#{depart.id}", params: { trip: { status: "cancelled" } }, headers: entetes(manager)
+
+      expect(response).to have_http_status(:ok)
+      expect(depart.reload.status).to eq("cancelled")
+      expect(depart.reservations.sole).to have_attributes(status: "cancelled", payment_status: "refunded")
+    end
+
     it "refuse un depart deja termine" do
       depart.update_columns(status: "completed")
 

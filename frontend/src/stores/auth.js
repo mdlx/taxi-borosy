@@ -73,7 +73,10 @@ export const useAuthStore = defineStore('auth', {
     async fetchMe() {
       if (!this.token) return null
       try {
-        const response = await apiClient.get('/auth/me')
+        const response = await apiClient.get('/auth/me', {
+          // Le routeur attend cette réponse : sur un réseau faible, l'écran resterait blanc.
+          timeout: 8000,
+        })
         this.user = response.data.user
         localStorage.setItem('taxi_borosy_user', JSON.stringify(this.user))
         return this.user

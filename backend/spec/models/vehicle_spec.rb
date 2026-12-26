@@ -28,6 +28,15 @@ RSpec.describe Vehicle, type: :model do
     expect(plan[:seats].count { |s| s[:row].zero? }).to eq(3)
   end
 
+  it "counts only the seats that can be sold" do
+    plan = Vehicle.default_layout_for("suv_7").deep_stringify_keys
+    plan["seats"].first["state"] = "disabled"
+    vehicle = Vehicle.create!(owner: owner, registration_number: "6060 TAZ", brand: "Nissan", model: "Patrol",
+                              vehicle_type: "custom", total_seats: 50, seat_layout: plan)
+
+    expect(vehicle.total_seats).to eq(6)
+  end
+
   describe "#modifiable?" do
     let(:manager) { User.create!(first_name: "M", last_name: "T", phone_number: "+261347000011", password: "password", role: "manager") }
     let(:vehicle) { Vehicle.create!(owner: owner, registration_number: "9090 TAZ", brand: "VW", model: "Crafter", vehicle_type: "sprinter_19") }
