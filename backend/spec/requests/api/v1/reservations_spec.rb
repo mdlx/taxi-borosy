@@ -30,23 +30,28 @@ RSpec.describe "Api::V1::Reservations", type: :request do
   end
 
   describe "GET /api/v1/reservations/:id" do
-    it "hides a reservation from strangers looking it up by id" do
+    it "hides a reservation from anonymous callers and from strangers" do
       get "/api/v1/reservations/#{reservation.id}"
-      expect(response).to have_http_status(:not_found)
+      expect(response).to have_http_status(:unauthorized)
 
       get "/api/v1/reservations/#{reservation.id}", headers: entetes(tiers)
       expect(response).to have_http_status(:not_found)
     end
 
-    it "shows it to its passenger, to the manager and to whoever holds the booking code" do
+    it "shows it to its passenger and to the manager, booking code included" do
       get "/api/v1/reservations/#{reservation.id}", headers: entetes(voyageur)
       expect(response).to have_http_status(:ok)
 
       get "/api/v1/reservations/#{reservation.id}", headers: entetes(manager)
       expect(response).to have_http_status(:ok)
 
-      get "/api/v1/reservations/#{reservation.booking_code}"
+      # Le code seul n'ouvre plus rien : il faut être connecté et en être le
+      # propriétaire (ou le guichet).
+      get "/api/v1/reservations/#{reservation.booking_code}", headers: entetes(voyageur)
       expect(response).to have_http_status(:ok)
+
+      get "/api/v1/reservations/#{reservation.booking_code}"
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 
@@ -136,7 +141,9 @@ RSpec.describe "Api::V1::Reservations", type: :request do
       expect(response).to have_http_status(:created)
 
       %w[in_transit completed cancelled].each do |statut|
-        trip.update!(status: statut)
+        # Fixture : on force l'état, la machine à états interdit justement
+        # de repasser un départ terminé à l'état suivant.
+        trip.update_columns(status: statut)
         reserver(%w[3])
         expect(response).to have_http_status(:unprocessable_entity)
         expect(erreur).to include("n'accepte plus")

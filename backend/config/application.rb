@@ -40,7 +40,9 @@ module Backend
     config.x.ouvert_au_public = ENV["OUVERT_AU_PUBLIC"] == "true"
 
     # La connexion de démonstration ouvre un compte sans mot de passe, chef de
-    # gare compris : fermée en production, sauf DEMO_LOGIN=true explicite.
-    config.x.demo_login = !Rails.env.production? || ENV["DEMO_LOGIN"] == "true"
+    # gare compris : elle n'existe qu'en local. Aucun ENV ne la rouvre — une
+    # ligne dans le .env du serveur ne doit pas pouvoir désactiver
+    # l'authentification en production.
+    config.x.demo_login = Rails.env.local?
   end
 end

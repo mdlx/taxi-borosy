@@ -36,6 +36,12 @@ class Reservation < ApplicationRecord
       actives.where(payment_status: "deposit_paid").sum(:remaining_amount)
   end
 
+  # Les remboursements sortent aussi de la caisse : comptés à part, ils
+  # montrent ce qui a été rendu sans effacer ce qui avait été encaissé.
+  def self.total_rembourse
+    Payment.where(reservation_id: all, payment_type: "refund").sum(:amount)
+  end
+
   def amount_due
     return 0 if status == "cancelled"
 
@@ -80,11 +86,31 @@ class Reservation < ApplicationRecord
   end
 
   # Renvoie la somme à rendre au voyageur.
-  def cancel!
+  #
+  # Trois règles tiennent ici : un billet déjà embarqué ne s'annule pas ; un
+  # voyageur n'annule plus après le départ (le guichet, si — il libère la
+  # place d'un absent) ; et la somme rendue reste écrite, sans quoi la caisse
+  # ne pourrait jamais prouver qui a rendu quoi.
+  def cancel!(agent: nil, embarquement_annule: false)
     with_lock do
-      refuser!("already_boarded") if status == "boarded"
+      refuser!("already_boarded") if status == "boarded" && !embarquement_annule
+      refuser!("already_cancelled") if status == "cancelled"
+      # `agent` absent = appel interne (console, tâche) : aucun voyageur à
+      # protéger. Présent et non manager = le passager lui-même, qui n'annule
+      # plus après le départ.
+      refuser!("too_late_to_cancel") if agent && !agent.manager? && trip.parti?
 
       rembourse = amount_paid
+      if rembourse.positive?
+        payments.create!(
+          amount: rembourse,
+          payment_type: "refund",
+          payment_method: dernier_encaissement&.payment_method || "cash",
+          transaction_ref: "REMBOURSEMENT-#{SecureRandom.hex(4).upcase}",
+          collected_by: agent,
+          status: "completed"
+        )
+      end
       update!(status: "cancelled", payment_status: rembourse.positive? ? "refunded" : payment_status)
       rembourse
     end
@@ -94,6 +120,11 @@ class Reservation < ApplicationRecord
 
   def refuser!(cle)
     raise OperationRefusee, I18n.t("errors.#{cle}")
+  end
+
+  # Le moyen de paiement d'origine : on rend par la voie qui a encaissé.
+  def dernier_encaissement
+    payments.where.not(payment_type: "refund").order(created_at: :desc).first
   end
 
   def compute_amounts

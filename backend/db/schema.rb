@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
     t.datetime "updated_at", null: false
     t.index ["booking_code"], name: "index_reservations_on_booking_code", unique: true
     t.index ["trip_id", "seat_number", "status"], name: "index_reservations_on_trip_id_and_seat_number_and_status"
+    t.index ["trip_id", "seat_number"], name: "index_reservations_on_trip_et_place", unique: true, where: "((status)::text <> 'cancelled'::text)"
     t.index ["trip_id"], name: "index_reservations_on_trip_id"
     t.index ["user_id"], name: "index_reservations_on_user_id"
   end
@@ -100,6 +101,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_130000) do
     t.string "role", default: "passenger", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "token_version", default: 0, null: false
     t.index ["phone_number"], name: "index_users_on_phone_number", unique: true
     t.index ["role"], name: "index_users_on_role"
   end

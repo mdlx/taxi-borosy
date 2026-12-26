@@ -22,7 +22,7 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 | **🚐 Propriétaire de Véhicule** | `032 44 555 66` | `password123` | Gestion de sa flotte (Sprinter, Minibus, 4x4), plan de sièges, consultation des départs assignés, manifeste des passagers, recettes |
 | **🏢 Chef de Gare (Manager)** | `034 11 222 33` | `password123` | Programmation des départs, vente des places, encaissement et embarquement, véhicules, guichet colis & fret, tableau de bord |
 
-> 💡 **Démo en un clic** : en développement, une puce en haut de l'application bascule entre les 3 profils. Ces accès sans mot de passe sont **fermés en production** ; pour une démo publique, il faut `DEMO_LOGIN=true` côté API et `VITE_DEMO=true` au build du frontend.
+> 💡 **Démo en un clic** : en développement, une puce en haut de l'application bascule entre les 3 profils. Ces accès sans mot de passe **n'existent qu'en local** : l'API n'accepte `quick_demo_login` qu'en environnement de développement, et aucune variable ne peut le rouvrir en production.
 
 ---
 
