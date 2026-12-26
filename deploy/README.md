@@ -21,10 +21,13 @@ export VM_HOST=utilisateur@serveur SSH_KEY=~/.ssh/cle
    read -rs MOT_DE_PASSE && export MOT_DE_PASSE
    docker exec -e MOT_DE_PASSE -e TELEPHONE=… -e PRENOM=… -e NOM=… taxi-borosy-api bin/rails chef_de_gare:creer
    ```
-6. Ajouter `taxi_borosy_production` à la liste de `/opt/sauvegarde/sauvegarde.sh`.
+6. Ajouter `taxi_borosy_production`, `taxi-borosy/.env` et `taxi-borosy/docker-compose.yml` à
+   `/opt/sauvegarde/github.sh`, et à sa copie `sekoliko/migration-ovh/sauvegarde-github.sh`.
+
+Fait le 2026-12-25 : étapes 1 à 4 et 6.
 
 ## Mises à jour
 
-`deploy/deploy.sh` ; les migrations passent au démarrage. Retour arrière : remettre l'ancien
+`deploy/deploy.sh` ; les migrations passent au démarrage. Un envoi coupé par le réseau reprend seul. Retour arrière : remettre l'ancien
 `TAXI_BOROSY_TAG` dans `/opt/taxi-borosy/.env`, puis `docker compose up -d` (sans effet sur
 les migrations).
