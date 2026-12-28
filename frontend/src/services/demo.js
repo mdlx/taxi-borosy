@@ -1,3 +1,5 @@
-// Les accès de démonstration n'existent qu'en développement, ou dans un build
-// qui les demande (VITE_DEMO=true, avec DEMO_LOGIN=true côté API).
-export const DEMO_ACTIVE = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true'
+// Les accès de démonstration n'existent qu'en développement : le backend
+// n'accepte `quick_demo_login` qu'en environnement local, et aucune variable
+// ne peut le rouvrir. Le frontend n'affiche donc la puce que là où elle
+// peut marcher.
+export const DEMO_ACTIVE = import.meta.env.DEV

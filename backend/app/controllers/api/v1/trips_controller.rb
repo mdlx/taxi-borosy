@@ -2,6 +2,9 @@ module Api
   module V1
     class TripsController < ApplicationController
       before_action :authenticate_user!, only: [ :create, :update, :destroy, :manifest ]
+      # Tant que l'application ne sert qu'aux guichets, l'API ne détaille plus
+      # ses départs : la recherche publique n'existe que si elle est ouverte.
+      before_action :exiger_la_connexion_si_ferme, only: [ :index, :show ]
 
       def index
         trips = Trip.includes(:vehicle, :created_by, :reservations).order(departure_time: :asc)
@@ -76,15 +79,51 @@ module Api
           return
         end
 
-        if trip.update(trip_params)
+        modifs = trip_params
+
+        # Annuler par ce chemin laisserait les billets payés sans remboursement.
+        if modifs[:status] == "cancelled"
+          annuler_avec_ses_billets(trip)
+          return render json: serialize_trip(trip, detailed: true)
+        end
+
+        # Un départ qui porte des billets vendus ne change plus que d'état ou
+        # de note : déplacer l'heure ou la destination après coup ferait
+        # voyager des passagers déjà payés.
+        if trip.active_reservations.exists?
+          ecarts = modifs.keys - %w[status notes]
+          if ecarts.any?
+            return render json: { error: t("errors.trip_has_tickets") }, status: :unprocessable_entity
+          end
+        end
+
+        # Le véhicule se change sans billets vendus, et seulement parmi ceux
+        # du propriétaire : le contrôle de tout à l'heure portait sur l'ancien
+        # véhicule, ce qui laissait réaffecter un départ sur la flotte d'autrui.
+        if modifs.key?("vehicle_id")
+          nouveau = Vehicle.find_by(id: modifs[:vehicle_id])
+          if nouveau.nil?
+            return render json: { error: t("errors.vehicle_not_found") }, status: :unprocessable_entity
+          end
+          if current_user.vehicle_owner? && nouveau.owner_id != current_user.id
+            return render json: { error: t("errors.own_vehicles_only") }, status: :forbidden
+          end
+        end
+
+        if trip.update(modifs)
           render json: serialize_trip(trip, detailed: true)
         else
           render json: { error: trip.errors.full_messages.join(", ") }, status: :unprocessable_entity
         end
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
+      rescue ActiveRecord::RecordInvalid, Reservation::OperationRefusee => e
+        render json: { error: e.message }, status: :unprocessable_entity
       end
 
+      # Annuler un départ emporte ses billets : chaque place vendue est
+      # remboursée et journalisée dans la même transaction, sinon les
+      # recettes resteraient dues sur un voyage qui n'aura pas lieu.
       def destroy
         trip = Trip.find(params[:id])
         is_owner = trip.vehicle.owner_id == current_user.id
@@ -93,10 +132,13 @@ module Api
           return
         end
 
-        trip.update(status: "cancelled")
+        annuler_avec_ses_billets(trip)
+
         render json: { message: t("success.trip_cancelled"), trip: serialize_trip(trip) }
       rescue ActiveRecord::RecordNotFound
         render json: { error: t("errors.trip_not_found_alt") }, status: :not_found
+      rescue ActiveRecord::RecordInvalid, Reservation::OperationRefusee => e
+        render json: { error: e.message }, status: :unprocessable_entity
       end
 
       def manifest
@@ -171,6 +213,21 @@ module Api
       end
 
       private
+
+      # Le départ est verrouillé, comme à la vente : aucun billet ne peut être
+      # vendu entre le remboursement des autres et l'annulation.
+      def annuler_avec_ses_billets(trip)
+        trip.with_lock do
+          trip.active_reservations.each do |reservation|
+            reservation.cancel!(agent: current_user, embarquement_annule: true)
+          end
+          trip.update!(status: "cancelled")
+        end
+      end
+
+      def exiger_la_connexion_si_ferme
+        authenticate_user! unless Rails.configuration.x.ouvert_au_public
+      end
 
       def trip_params
         params.require(:trip).permit(:vehicle_id, :departure_city, :arrival_city, :departure_time, :estimated_arrival_time, :price_per_seat, :status, :notes)

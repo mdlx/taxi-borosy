@@ -6,6 +6,7 @@ Rails.application.routes.draw do
       # Auth
       post "auth/register", to: "auth#register"
       post "auth/login", to: "auth#login"
+      post "auth/logout", to: "auth#logout"
       post "auth/quick_demo_login", to: "auth#quick_demo_login"
       get "auth/me", to: "auth#me"
 

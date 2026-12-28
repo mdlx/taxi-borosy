@@ -7,7 +7,10 @@
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-    origins "*"
+    # Origines fermées : `*` laisserait n'importe quel site interroger l'API
+    # et lire les réponses. En dev, Vite tourne sur un autre port.
+    origins(*ENV.fetch("CORS_ORIGINS", "https://taxi-borosy.pettek.fr,http://localhost:5173")
+                 .split(",").map(&:strip).reject(&:empty?))
 
     resource "*",
       headers: :any,

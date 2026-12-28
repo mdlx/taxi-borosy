@@ -26,6 +26,7 @@ module Api
         boarded_passengers = valid_reservations.where(status: "boarded").count
 
         total_collected = Reservation.total_encaisse
+        total_refunded = Reservation.total_rembourse
         total_remaining_to_collect = Reservation.total_a_encaisser
 
         total_parcels = Parcel.count
@@ -48,6 +49,7 @@ module Api
           },
           finance: {
             total_collected: total_collected.to_f,
+            total_refunded: total_refunded.to_f,
             remaining_to_collect: total_remaining_to_collect.to_f,
             parcels_revenue: parcels_revenue.to_f,
             grand_total: (total_collected + parcels_revenue).to_f

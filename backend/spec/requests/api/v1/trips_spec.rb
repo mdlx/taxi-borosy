@@ -8,14 +8,23 @@ RSpec.describe "Api::V1::Trips", type: :request do
   let(:manager_token) { JsonWebToken.encode(user_id: manager.id) }
 
   describe "GET /api/v1/trips" do
-    it "lists trips with availability" do
-      get "/api/v1/trips"
+    it "lists trips with availability to a signed-in user" do
+      get "/api/v1/trips", headers: { "Authorization" => "Bearer #{manager_token}" }
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
       expect(json.size).to be >= 1
       first_trip = json.first
       expect(first_trip["price_per_seat"]).to eq(45000.0)
+    end
+
+    it "keeps its departures private while the app only serves the counters" do
+      get "/api/v1/trips"
+      expect(response).to have_http_status(:unauthorized)
+
+      allow(Rails.configuration.x).to receive(:ouvert_au_public).and_return(true)
+      get "/api/v1/trips"
+      expect(response).to have_http_status(:ok)
     end
   end
 

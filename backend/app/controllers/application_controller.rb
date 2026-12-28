@@ -3,6 +3,13 @@ class ApplicationController < ActionController::API
   # pas `t` : sans cette inclusion, chaque message traduit lève NoMethodError.
   include AbstractController::Translation
 
+  # Un guichet partage une adresse IP avec toute sa file d'attente : la
+  # limite reste large, mais elle barre les automates qui tournent en boucle
+  # sur l'API (énumération de codes, réservation massive).
+  rate_limit to: 1200, within: 5.minutes,
+             by: -> { request.remote_ip },
+             with: -> { render json: { error: t("errors.too_many_attempts") }, status: :too_many_requests }
+
   before_action :set_current_user_from_token
   before_action :set_locale
 
@@ -39,7 +46,11 @@ class ApplicationController < ActionController::API
     if token.present?
       decoded = JsonWebToken.decode(token)
       if decoded && decoded[:user_id]
-        @current_user = User.find_by(id: decoded[:user_id])
+        user = User.find_by(id: decoded[:user_id])
+        # Le jeton porte la version du compte : une déconnexion l'incrémente et
+        # invalide en un appel tous les jetons émis avant, y compris ceux déjà
+        # volés.
+        @current_user = user if user && decoded[:v].to_i == user.token_version
       end
     end
   end

@@ -32,6 +32,10 @@ fr:
     too_many_attempts: "Trop d'essais. Réessayez dans quelques minutes."
     already_paid: "Ce billet est déjà payé"
     already_aboard: "Ce passager est déjà à bord"
+    already_cancelled: "Ce billet est déjà annulé"
+    too_late_to_cancel: "Le départ est déjà parti : le guichet se charge de libérer la place"
+    seat_race: "Cette place vient d'être prise par quelqu'un d'autre. Choisissez-en une autre."
+    trip_has_tickets: "Ce départ porte des billets vendus : seuls son statut et ses notes peuvent encore changer. Pour déplacer l'heure ou la destination, annulez d'abord les billets."
 
   success:
     collected: "Paiement enregistré."
@@ -62,6 +66,10 @@ fr:
               too_short: "Le mot de passe doit contenir au moins %{count} caractères"
         vehicle:
           attributes:
+            base:
+              restrict_with_error: "Ce véhicule a déjà porté des départs : son historique (billets et encaissements) ne peut pas être supprimé. Mettez-le hors service."
+              restrict_dependent_destroy:
+                has_many: "Ce véhicule a déjà porté des départs : son historique (billets et encaissements) ne peut pas être supprimé. Mettez-le hors service."
             registration_number:
               blank: "Le numéro d'immatriculation est obligatoire"
               taken: "Ce numéro d'immatriculation est déjà enregistré"

@@ -65,8 +65,14 @@ module Api
         if current_user.manager? || vehicle.owner_id == current_user.id
           return if bloquer_si_reservations(vehicle)
 
-          vehicle.destroy
-          render json: { message: t("success.vehicle_deleted") }
+          # `restrict_with_error` : un véhicule qui a déjà porté des départs
+          # garde leur historique financier. Le propriétaire le met hors
+          # service plutôt que de l'effacer.
+          if vehicle.destroy
+            render json: { message: t("success.vehicle_deleted") }
+          else
+            render json: { error: vehicle.errors.full_messages.join(", ") }, status: :unprocessable_entity
+          end
         else
           render json: { error: t("errors.not_authorized") }, status: :forbidden
         end
