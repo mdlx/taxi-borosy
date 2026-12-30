@@ -11,6 +11,9 @@ export const useAuthStore = defineStore('auth', {
     token: localStorage.getItem('taxi_borosy_token') || null,
     loading: false,
     error: null,
+    // Connexion du chef de gare : le code SMS est attendu.
+    otpRequired: false,
+    otpMessage: null,
   }),
 
   getters: {
@@ -23,19 +26,36 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    async login(phoneNumber, password) {
+    async login(phoneNumber, password, otp = '') {
       this.loading = true
       this.error = null
       try {
-        const response = await apiClient.post('/auth/login', { phone_number: phoneNumber, password })
+        const payload = { phone_number: phoneNumber, password }
+        if (otp) payload.otp = otp
+        const response = await apiClient.post('/auth/login', payload)
+        if (response.data.otp_required) {
+          this.otpRequired = true
+          this.otpMessage = response.data.message || null
+          return response.data
+        }
         this.setAuth(response.data.token, response.data.user)
         return response.data
       } catch (err) {
+        if (err.response?.data?.otp_required) {
+          this.otpRequired = true
+        }
         this.error = err.response?.data?.error || 'Erreur lors de la connexion'
         throw err
       } finally {
         this.loading = false
       }
+    },
+
+    // Abandonne l'étape du code SMS (changement de numéro).
+    resetOtp() {
+      this.otpRequired = false
+      this.otpMessage = null
+      this.error = null
     },
 
     async quickDemoLogin(role = 'passenger') {
@@ -103,6 +123,8 @@ export const useAuthStore = defineStore('auth', {
     setAuth(token, user) {
       this.token = token
       this.user = user
+      this.otpRequired = false
+      this.otpMessage = null
       localStorage.setItem('taxi_borosy_token', token)
       localStorage.setItem('taxi_borosy_user', JSON.stringify(user))
     },
@@ -122,6 +144,8 @@ export const useAuthStore = defineStore('auth', {
       }
       this.token = null
       this.user = null
+      this.otpRequired = false
+      this.otpMessage = null
       localStorage.removeItem('taxi_borosy_token')
       localStorage.removeItem('taxi_borosy_user')
     },

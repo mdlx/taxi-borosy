@@ -32,6 +32,9 @@ mg:
     too_many_attempts: "Be loatra ny andrana. Avereno afaka minitra vitsivitsy."
     already_paid: "Efa voaloa ity tikéty ity"
     already_aboard: "Efa ao anaty fiara ity mpandeha ity"
+    otp_invalid: "Diso na lany andro ny kaody. Mangataha kaody vaovao raha ilaina."
+    otp_too_many: "Be loatra ny kaody nangatahina. Andramo indray afaka minitra vitsivitsy."
+    otp_sms_failed: "Tsy afaka nalefa ny SMS. Andramo indray afaka minitra vitsivitsy."
 
   success:
     collected: "Voasoratra ny fandoavana."
@@ -41,6 +44,7 @@ mg:
     parcel_created: "Voasoratra soa aman-tsara ny kolizy."
     parcel_status_updated: "Voaova soa aman-tsara ny toe-javatra."
     demo_login: "Fidirana haingana (Fitsapana) vita amin'ny maha-%{role}"
+    otp_sent: "Nandefa kaody misy tarehimarika 6 ho anao tamin'ny SMS izahay."
 
   activerecord:
     errors:

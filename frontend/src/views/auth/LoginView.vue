@@ -22,6 +22,7 @@
               placeholder="034 00 000 00"
               inputmode="tel"
               autocomplete="username"
+              :disabled="authStore.otpRequired"
               required
             />
           </label>
@@ -35,9 +36,11 @@
               :class="authStore.error ? 'champ-erreur' : ''"
               placeholder="••••••••"
               autocomplete="current-password"
+              :disabled="authStore.otpRequired"
               required
             />
             <button
+              v-if="!authStore.otpRequired"
               type="button"
               class="lien-inline mt-1.5 text-xs font-semibold text-vetiver-600"
               @click="afficherMotDePasse = !afficherMotDePasse"
@@ -46,10 +49,50 @@
             </button>
           </label>
 
+          <!-- Chef de gare : le mot de passe ouvre la demande, le code SMS ouvre la session. -->
+          <label v-if="authStore.otpRequired" class="block">
+            <span class="lab mb-1.5">Code reçu par SMS</span>
+            <input
+              v-model="codeOtp"
+              type="text"
+              class="champ num"
+              :class="authStore.error ? 'champ-erreur' : ''"
+              placeholder="123456"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              required
+            />
+            <span v-if="authStore.otpMessage" class="aide mt-1.5 block">{{ authStore.otpMessage }}</span>
+            <span class="mt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                class="lien-inline text-xs font-semibold text-vetiver-600"
+                :disabled="authStore.loading"
+                @click="renvoyerCode"
+              >
+                Renvoyer le code
+              </button>
+              <button
+                type="button"
+                class="lien-inline text-xs font-semibold text-encre-500"
+                :disabled="authStore.loading"
+                @click="recommencer"
+              >
+                Changer de numéro
+              </button>
+            </span>
+          </label>
+
           <p v-if="authStore.error" class="erreur">{{ authStore.error }}</p>
 
           <button type="submit" class="btn-primaire btn-large" :disabled="authStore.loading">
-            {{ authStore.loading ? 'Connexion…' : 'Se connecter' }}
+            <template v-if="authStore.otpRequired">
+              {{ authStore.loading ? 'Vérification…' : 'Valider le code' }}
+            </template>
+            <template v-else>
+              {{ authStore.loading ? 'Connexion…' : 'Se connecter' }}
+            </template>
           </button>
         </form>
 
@@ -102,6 +145,7 @@ const router = useRouter()
 const telephone = ref('')
 const motDePasse = ref('')
 const afficherMotDePasse = ref(false)
+const codeOtp = ref('')
 
 const PROFILS = [
   { role: 'passenger', libelle: 'Voyageur', telephone: '034 99 000 11' },
@@ -111,11 +155,30 @@ const PROFILS = [
 
 async function connecter() {
   try {
-    const data = await authStore.login(telephone.value, motDePasse.value)
+    const data = await authStore.login(telephone.value, motDePasse.value, authStore.otpRequired ? codeOtp.value : '')
+    if (data.otp_required) {
+      // Étape 1 : le SMS vient de partir, on affiche le champ du code.
+      codeOtp.value = ''
+      return
+    }
     router.push(ACCUEILS[data.user.role])
   } catch {
     // authStore.error porte le message affiché sous les champs.
   }
+}
+
+async function renvoyerCode() {
+  try {
+    await authStore.login(telephone.value, motDePasse.value)
+    codeOtp.value = ''
+  } catch {
+    // authStore.error porte déjà le refus (plafond, SMS indisponible…).
+  }
+}
+
+function recommencer() {
+  authStore.resetOtp()
+  codeOtp.value = ''
 }
 
 async function connexionDemo(role) {

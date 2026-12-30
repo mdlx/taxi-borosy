@@ -36,6 +36,9 @@ fr:
     too_late_to_cancel: "Le départ est déjà parti : le guichet se charge de libérer la place"
     seat_race: "Cette place vient d'être prise par quelqu'un d'autre. Choisissez-en une autre."
     trip_has_tickets: "Ce départ porte des billets vendus : seuls son statut et ses notes peuvent encore changer. Pour déplacer l'heure ou la destination, annulez d'abord les billets."
+    otp_invalid: "Code incorrect ou expiré. Demandez-en un nouveau si besoin."
+    otp_too_many: "Trop de codes demandés. Réessayez dans quelques minutes."
+    otp_sms_failed: "Le SMS n'a pas pu être envoyé. Réessayez dans quelques minutes."
 
   success:
     collected: "Paiement enregistré."
@@ -45,6 +48,7 @@ fr:
     parcel_created: "Colis enregistré avec succès."
     parcel_status_updated: "Statut mis à jour avec succès."
     demo_login: "Connexion rapide (Démo) réussie en tant que %{role}"
+    otp_sent: "Un code à 6 chiffres vous a été envoyé par SMS."
 
   activerecord:
     errors:

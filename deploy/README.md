@@ -31,3 +31,18 @@ Fait le 2026-12-25 : étapes 1 à 4 et 6.
 `deploy/deploy.sh` ; les migrations passent au démarrage. Un envoi coupé par le réseau reprend seul. Retour arrière : remettre l'ancien
 `TAXI_BOROSY_TAG` dans `/opt/taxi-borosy/.env`, puis `docker compose up -d` (sans effet sur
 les migrations).
+
+## Connexion à deux facteurs du chef de gare (SMS)
+
+À la connexion, un chef de gare reçoit un code à 6 chiffres par SMS sur le
+numéro de son compte (`TELEPHONE=…` à la création) et doit le saisir en plus
+de son mot de passe. Le SMS part par le téléphone collecteur de Sekoly :
+il faut la même clé partagée des deux côtés.
+
+- Sekoly (`/opt/sekoly/.env`) : `PARTNER_SMS_KEY=<secret>` ; le téléphone
+  collecteur est celui de `SEKOLY_SMS_SCHOOL`.
+- Taxi-Borosy (`/opt/taxi-borosy/.env`) : `SEKOLY_SMS_URL=https://sekoly.pettek.fr`
+  et `SEKOLY_SMS_KEY=<le même secret>`.
+
+Sans ces variables côté Taxi-Borosy, la connexion du chef de gare reste
+mot de passe seul (et les voyageurs, propriétaires ne sont jamais concernés).

@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "otp_codes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "purpose", default: "login", null: false
+    t.string "code_digest", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "consumed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "purpose", "created_at"], name: "index_otp_codes_on_user_id_and_purpose_and_created_at"
+    t.index ["user_id"], name: "index_otp_codes_on_user_id"
+  end
 
   create_table "parcels", force: :cascade do |t|
     t.bigint "trip_id"
@@ -123,6 +136,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["status"], name: "index_vehicles_on_status"
   end
 
+  add_foreign_key "otp_codes", "users"
   add_foreign_key "parcels", "trips"
   add_foreign_key "parcels", "users", column: "registered_by_id"
   add_foreign_key "payments", "reservations"

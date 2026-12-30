@@ -10,7 +10,7 @@ Application complète de gestion et de réservation de Taxi-brousse à Madagasca
 - **Tests** : RSpec Rails Suite (`bundle exec rspec`)
 - **Base de données** : PostgreSQL 16
 - **Frontend** : Ionic Framework 8 + Vue.js 3 + Pinia + Tailwind CSS (`frontend/`)
-- **Authentification** : JWT avec contrôle d'accès basé sur les rôles (RBAC)
+- **Authentification** : JWT avec contrôle d'accès basé sur les rôles (RBAC) ; connexion du chef de gare en deux étapes par code SMS (si la passerelle SMS Sekoly est configurée, voir [`deploy/README.md`](deploy/README.md))
 
 ---
 

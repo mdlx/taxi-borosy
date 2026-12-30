@@ -38,18 +38,40 @@ module Api
         end
       end
 
+      # La connexion d'un chef de gare se termine par un code reçu par SMS :
+      # le mot de passe seul ne suffit plus à ouvrir la caisse. Sans passerelle
+      # SMS configurée (développement, tests), la connexion reste celle d'avant.
       def login
         user = User.find_by_phone(params[:phone_number])
-        if user&.authenticate(params[:password])
-          token = JsonWebToken.encode(user_id: user.id, v: user.token_version)
-          render json: {
-            token: token,
-            user: serialize_user(user),
-            message: t("success.login")
-          }
-        else
-          render json: { error: t("errors.wrong_credentials") }, status: :unauthorized
+        unless user&.authenticate(params[:password])
+          return render json: { error: t("errors.wrong_credentials") }, status: :unauthorized
         end
+
+        return repondre_connexion(user) unless user.manager? && SmsSender.configured?
+
+        if params[:otp].present?
+          if OtpCode.verifier(user, params[:otp])
+            return repondre_connexion(user)
+          end
+
+          return render json: { error: t("errors.otp_invalid"), otp_required: true }, status: :unauthorized
+        end
+
+        code = OtpCode.emettre(user)
+        if code.nil?
+          return render json: { error: t("errors.otp_too_many") }, status: :too_many_requests
+        end
+
+        envoye = SmsSender.deliver(
+          to: user.phone_number,
+          body: "Taxi-Borosy : votre code de connexion est #{code}. Il expire dans 10 minutes.",
+          key: "otp-#{user.id}-#{SecureRandom.hex(6)}"
+        )
+        unless envoye
+          return render json: { error: t("errors.otp_sms_failed") }, status: :service_unavailable
+        end
+
+        render json: { otp_required: true, message: t("success.otp_sent") }
       end
 
       # La connexion de démonstration n'existe qu'en local : en production elle
@@ -89,6 +111,15 @@ module Api
       end
 
       private
+
+      def repondre_connexion(user)
+        token = JsonWebToken.encode(user_id: user.id, v: user.token_version)
+        render json: {
+          token: token,
+          user: serialize_user(user),
+          message: t("success.login")
+        }
+      end
 
       def user_params
         params.require(:user).permit(:first_name, :last_name, :phone_number, :password)

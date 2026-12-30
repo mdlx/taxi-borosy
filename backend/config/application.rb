@@ -44,5 +44,11 @@ module Backend
     # ligne dans le .env du serveur ne doit pas pouvoir désactiver
     # l'authentification en production.
     config.x.demo_login = Rails.env.local?
+
+    # Passerelle SMS : les codes partent par le téléphone collecteur de Sekoly
+    # (voir deploy/README.md). Sans URL ni clé, la connexion à deux facteurs
+    # du chef de gare reste inactive.
+    config.x.sms_url = ENV["SEKOLY_SMS_URL"]
+    config.x.sms_key = ENV["SEKOLY_SMS_KEY"]
   end
 end
